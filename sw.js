@@ -1,1 +1,34 @@
-const CACHE='nameless-market-v21-trial-12',ASSETS=['./','./index.html','./bgm.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./art/easy.png','./art/goal-0.png','./art/goal-1.png','./art/goal-2.png','./art/goal-3.png','./art/goal-4.png','./art/goal-5.png','./art/item-0.png','./art/item-1.png','./art/item-10.png','./art/item-11.png','./art/item-12.png','./art/item-13.png','./art/item-14.png','./art/item-15.png','./art/item-16.png','./art/item-17.png','./art/item-2.png','./art/item-3.png','./art/item-4.png','./art/item-5.png','./art/item-6.png','./art/item-7.png','./art/item-8.png','./art/item-9.png','./art/normal.png','./art/hard.png','./art/easy-stand.png','./art/normal-stand.png','./art/hard-stand.png','./art/hard-battle.png','./art/easy-happy.png','./art/easy-focused.png','./art/easy-sad.png','./art/normal-happy.png','./art/normal-focused.png','./art/normal-sad.png','./art/hard-happy.png','./art/hard-focused.png','./art/hard-sad.png','./art/easy-battle.png','./art/normal-battle.png'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('nameless-market-v21-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.match(e.request).then(c=>c||fetch(e.request).catch(()=>e.request.mode==='navigate'?caches.match('./index.html'):Response.error())));});
+const CACHE='nameless-market-v21-trial-13',ASSETS=['./','./index.html','./bgm.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./art/easy.png','./art/goal-0.png','./art/goal-1.png','./art/goal-2.png','./art/goal-3.png','./art/goal-4.png','./art/goal-5.png','./art/item-0.png','./art/item-1.png','./art/item-10.png','./art/item-11.png','./art/item-12.png','./art/item-13.png','./art/item-14.png','./art/item-15.png','./art/item-16.png','./art/item-17.png','./art/item-2.png','./art/item-3.png','./art/item-4.png','./art/item-5.png','./art/item-6.png','./art/item-7.png','./art/item-8.png','./art/item-9.png','./art/normal.png','./art/hard.png','./art/easy-stand.png','./art/normal-stand.png','./art/hard-stand.png','./art/hard-battle.png','./art/easy-happy.png','./art/easy-focused.png','./art/easy-sad.png','./art/normal-happy.png','./art/normal-focused.png','./art/normal-sad.png','./art/hard-happy.png','./art/hard-focused.png','./art/hard-sad.png','./art/easy-battle.png','./art/normal-battle.png'];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE)
+    .then(cache => cache.addAll(ASSETS.map(path => new Request(path, {cache:'reload'}))))
+    .then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(key => key.startsWith('nameless-market-v21-') && key !== CACHE).map(key => caches.delete(key))))
+    .then(() => self.clients.claim()));
+});
+async function openGame(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await fetch(request, {cache:'no-cache'});
+    if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
+      await cache.put('./index.html', response.clone());
+    }
+    return response;
+  } catch {
+    return (await cache.match('./index.html')) || Response.error();
+  }
+}
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  const path = new URL(request.url).pathname;
+  const root = new URL(self.registration.scope).pathname;
+  if (request.mode === 'navigate' && (path === root || path === root + 'index.html')) {
+    event.respondWith(openGame(request));
+    return;
+  }
+  event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(request)) || fetch(request)));
+});
