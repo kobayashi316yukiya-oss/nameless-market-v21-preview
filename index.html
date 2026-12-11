@@ -27,7 +27,7 @@ button.goalbutton{display:grid;grid-template-columns:auto 1fr auto;gap:12px;just
 body[data-theme=d] .score-trend{--you:#79ccad;--cpu:#c49bea}
 .match-review h3{color:var(--accent);font-size:1rem;margin:.3em 0}.match-review p{line-height:1.75;margin:.3em 0}.match-review>div+div{border-top:1px solid var(--line);padding-top:.65em}.home-title{margin:0;line-height:0}
 .home-title button{display:block;padding:0;border:0;border-radius:12px;overflow:hidden}
-.home-title img{display:block;width:100%;height:auto;aspect-ratio:4/3}</style></head><body data-theme="a"><div id="app"></div><div id="modal" hidden></div><noscript>JavaScriptを有効にしてください。</noscript><script src="./bgm.js"></script><script>/* Ver.2.1: independent rules and AI. No external calls. */
+.home-title img{display:block;width:100%;height:auto;aspect-ratio:4/3}.secret-progress{margin-top:3px;column-gap:8px}.secret-progress b,.goal-condition,.goal-steps{display:inline-flex;align-items:center;gap:3px}.secret-progress .market-icon{width:20px;height:20px;object-fit:contain;margin:0}.goal-condition{white-space:nowrap}.goal-steps{gap:2px}.goal-step{width:8px;height:12px;border:1px dashed var(--muted);border-radius:2px}.goal-step.filled{background:var(--cat,var(--accent));border:1px solid var(--cat,var(--accent))}</style></head><body data-theme="a"><div id="app"></div><div id="modal" hidden></div><noscript>JavaScriptを有効にしてください。</noscript><script src="./bgm.js"></script><script>/* Ver.2.1: independent rules and AI. No external calls. */
 (function(root){
 const C=[
 ['黄金の鍵',1,2,'封印された宝箱とセットで＋4点','🗝'],['古代の羅針盤',1,0,'古地図とセットで＋2点','🧭'],['未来を映す鏡',1,0,'次ラウンドの3商品を先行確認（最終ラウンドでは無効）','🪞'],['職人の紋章',1,1,'次に落札した商品の支払いを2枚減額（最低1枚）','⚒'],['呪われた偶像',1,2,'他の遺物2枚以上で＋3点','🗿'],['古代の石像',3,1,'鑑定書のセット対象','🏛'],['封印された宝箱',2,1,'黄金の鍵とセットで＋4点','📦'],['王家の宝冠',4,1,'鑑定書のセット対象','👑'],['深紅の宝石',2,2,'他の財宝があれば＋2点','💎'],['金の延べ棒',2,2,'落札直後に資金2枚獲得','🪙'],['銀の聖杯',2,0,'文書を1枚以上所持で＋1点','🏆'],['漆黒の真珠',1,0,'唯一の財宝なら＋2点（後から条件を失うと減点）','⚫'],['古地図',2,0,'古代の羅針盤とセットで＋2点','🗺'],['鑑定書',1,2,'王家の宝冠または古代の石像を所持で＋2点（重複なし）','📜'],['商人の契約書',1,0,'次の競りで1枚以上入札して落札できなかった場合、コイン1枚獲得','📃'],['禁断の魔導書',2,1,'他の文書があれば＋2点','📕'],['商人の帳簿',1,1,'終了時の残金2枚につき＋1点（最大2点）','📒'],['有力者の紹介状',1,2,'次ラウンド開始時に資金2枚獲得（最終ラウンドでは無効）','✉️']].map((a,i)=>({id:i,name:a[0],base:a[1],kind:a[2],effect:a[3],icon:`<img class="market-icon" src="./art/item-${i}.png" alt="">`,cat:Math.floor(i/6)}));
@@ -35,7 +35,15 @@ const G=[['考古学者','遺物3枚以上'],['大富豪','財宝3枚以上'],['
 const K=['掘り出し物','競争','独占'], KT=['1〜3枚で落札','5〜7枚で落札・差1枚以内','3枚以上で落札・差2枚以上'], CAT=['遺物','財宝','文書'];
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)), copy=x=>JSON.parse(JSON.stringify(x));
 const has=(p,k)=>p.owned.includes(k), counts=p=>CAT.map((_,i)=>p.owned.filter(k=>C[k].cat===i).length);
-function goalok(p,g=p.goal){const [a,b,c]=counts(p);return [a>=3,b>=3,c>=3,a>=2&&c>=2,a>=2&&b>=2,a+b+c>=4&&p.cash>=6][g]||false;}
+// The first three counters follow CAT; the last two count all items and remaining coins.
+const goalRequirements = [
+  [[0,3]], [[1,3]], [[2,3]], [[0,2],[2,2]], [[0,2],[1,2]], [[3,4],[4,6]]
+];
+function goalCounts(p) { return [...counts(p), p.owned.length, p.cash]; }
+function goalok(p,g=p.goal) {
+  const totals=goalCounts(p);
+  return goalRequirements[g]?.every(([kind,target])=>totals[kind]>=target) ?? false;
+}
 function effects(p){let [a,b,c]=counts(p);return [['封印された財宝',has(p,0)&&has(p,6)?4:0],['冒険者の道標',has(p,1)&&has(p,12)?2:0],['呪われた偶像',has(p,4)&&a>=3?3:0],['深紅の宝石',has(p,8)&&b>=2?2:0],['銀の聖杯',has(p,10)&&c>=1?1:0],['漆黒の真珠',has(p,11)&&b===1?2:0],['鑑定書',has(p,13)&&(has(p,5)||has(p,7))?2:0],['禁断の魔導書',has(p,15)&&c>=2?2:0]];}
 function score(p){const base=p.owned.reduce((s,k)=>s+C[k].base,0),awake=p.awake.length,special=effects(p).reduce((s,x)=>s+x[1],0),sets=Math.min(2,...counts(p))*3,goal=goalok(p)?3:0,ledger=has(p,16)?Math.min(2,Math.floor(p.cash/2)):0,cash=Math.min(3,Math.floor(p.cash/3));return {base,awake,special,sets,goal,ledger,cash,public:base+awake+special+sets,total:base+awake+special+sets+goal+ledger+cash};}
 function bonus(k,b,o){return b>0&&(C[k].kind===0?b<=3:C[k].kind===1?b>=5&&b<=7&&b-o<=1:b>=3&&b-o>=2)?1:0;}
@@ -169,7 +177,7 @@ function prepare(s) {
   s.pending = {bid, payload, hash: sha256(payload)};
 }
 function submit(s,bid){if(!s.pending||sha256(s.pending.payload)!==s.pending.hash||Number(s.pending.payload.split(':')[2])!==s.pending.bid)throw Error('事前確定データの検証に失敗');return resolve(s,bid,s.pending.bid);}
-root.Market={C,G,K,KT,CAT,counts,goalok,effects,score,bonus,winner,player,create,pay,acquired,resolve,advance,selectGoal,marginal,view,aiBid,sha256,commitMarket,prepare,submit,copy};if(typeof module!=='undefined')module.exports=root.Market;
+root.Market={C,G,K,KT,CAT,counts,goalRequirements,goalCounts,goalok,effects,score,bonus,winner,player,create,pay,acquired,resolve,advance,selectGoal,marginal,view,aiBid,sha256,commitMarket,prepare,submit,copy};if(typeof module!=='undefined')module.exports=root.Market;
 })(globalThis);
 
 (()=>{'use strict';const M=Market,{C,G,K,KT,CAT}=M,$=id=>document.getElementById(id),root=$('app'),modal=$('modal'),key='nameless-market-v21-trial';let data={game:null,records:[],settings:{theme:'a',sound:true,effects:true,bgm:true,bgmVolume:35}},screen='home',selected=0,tab=0,lastFocus=null,storageErr='',modalName='';
@@ -208,7 +216,19 @@ function home(){let r=data.records,n=r.length,w=r.filter(x=>x.scores[0]>x.scores
 function goalScreen(s){return `<main class="home stack"><div class="hero"><div class="crest">◎</div><h1>秘密の目的を選択</h1><p class="muted">達成すれば終了時に＋3点。相手には非公開。</p></div>${s.opts[0].map(g=>btn(`${goalArt(g)}<span><b>${G[g][0]}</b><small>${G[g][1]}</small></span><strong>＋3点</strong>`,'goal:'+g,'goalbutton')).join('')}${btn('全目的を確認','modal:goals')}${btn('商品図鑑','modal:catalog')}${btn('ホームへ','home')}</main>`;}
 function setrow(p){let cnt=M.counts(p);return `<div class="setsmini"><span>収集 ${Math.min(2,...cnt)}/2組</span>${[1,2].map(n=>`<span class="setdot" title="${n}組目">${cnt.map((c,i)=>`<span class="dot cat${i} ${c<n?'missing':''}">${['遺','財','文'][i]}${c>=n?'✓':''}</span>`).join('')}</span>`).join('')}<small>＋${Math.min(2,...cnt)*3}点</small></div>`;}
 function ownedCard(s,k){let r=s.history.find(x=>x.k===k);return `<button class="cat${C[k].cat}" data-action="detail:${k}" aria-label="${C[k].name}、落札${r?.bids[r.w]??0}枚"><span class="mini">${C[k].icon}${r?.aw?'<em>✦</em>':''}</span><span>${r?.bids[r.w]??'—'}枚</span>${r&&(r.discount||r.refund[r.w])?`<span class="tiny">実${r.paid-r.refund[r.w]}</span>`:''}</button>`;}
-function playerPanel(s,i){let p=s.p[i],sc=M.score(p);return `<section class="panel player ${i===1?'opponent':''}">${i===1?battlePortrait(s):''}<div class="playerhead"><div><strong>${i===0?'あなた':'CPU'}</strong> ${s.priority===i?'<span class="priority">⚖ 同額優先</span>':''}</div><div class="stats"><span>🪙 <b>${p.cash}</b>枚</span><span><b>${sc.public}</b>点</span></div></div><div class="owned">${p.owned.length?p.owned.map(k=>ownedCard(s,k)).join(''):'<small class="grow">未獲得</small>'}</div>${setrow(p)}<div class="row wrap"><small>${i===0?`${G[p.goal]?.[0]||''} ${M.goalok(p)?'達成条件を満たす＋3点':'未達成'}`:'🔒 目的非公開'}</small>${p.discount?'<span class="tag">次回落札−2枚</span>':''}${p.contract?'<span class="tag">次の競りで1枚以上入札して落札できなければ＋1枚</span>':''}${p.intro?'<span class="tag">次ラウンド＋2枚</span>':''}</div></section>`;}
+function playerGoalRow(p) {
+  const totals=M.goalCounts(p);
+  const labels=[...CAT,'商品','最終残金'];
+  const groups=M.goalRequirements[p.goal].map(([kind,target])=>{
+    const filled=Math.min(totals[kind],target);
+    const label=`${labels[kind]} ${filled}/${target}枚`;
+    const dots=Array.from({length:target},(_,i)=>
+      `<span class="goal-step ${i<filled?'filled':''}"></span>`).join('');
+    return `<span class="goal-condition cat${kind}"><span>${label}</span><span class="goal-steps" aria-hidden="true">${dots}</span></span>`;
+  }).join('');
+  return `<div class="setsmini secret-progress"><b>${goalArt(p.goal)}${G[p.goal][0]}</b>${groups}<small>${M.goalok(p)?'現在達成・終了時＋3点':'未達成'}</small></div>`;
+}
+function playerPanel(s,i){let p=s.p[i],sc=M.score(p);return `<section class="panel player ${i===1?'opponent':''}">${i===1?battlePortrait(s):''}<div class="playerhead"><div><strong>${i===0?'あなた':'CPU'}</strong> ${s.priority===i?'<span class="priority">⚖ 同額優先</span>':''}</div><div class="stats"><span>🪙 <b>${p.cash}</b>枚</span><span><b>${sc.public}</b>点</span></div></div><div class="owned">${p.owned.length?p.owned.map(k=>ownedCard(s,k)).join(''):'<small class="grow">未獲得</small>'}</div>${setrow(p)}<div class="row wrap">${i===0?playerGoalRow(p):'<small>🔒 目的非公開</small>'}${p.discount?'<span class="tag">次回落札−2枚</span>':''}${p.contract?'<span class="tag">次の競りで1枚以上入札して落札できなければ＋1枚</span>':''}${p.intro?'<span class="tag">次ラウンド＋2枚</span>':''}</div></section>`;}
 function offers(s){let from=Math.floor(s.turn/3)*3;return `<div class="offers">${s.market.slice(from,from+3).map((k,j)=>`<button data-action="detail:${k}" class="offer cat${C[k].cat} ${from+j===s.turn?'current':from+j<s.turn?'past':''}"><span class="emoji">${C[k].icon}</span><strong>${C[k].name}</strong><small>${from+j<s.turn?'終了':from+j===s.turn?'今回':'次回'} · ${C[k].base}点</small></button>`).join('')}</div>`;}
 function cardValue(p,k,opponent){let d=M.marginal(p,k);return `<b>${fmt(d.public)}点</b><small>基本 ${fmt(d.base)}・固有 ${fmt(d.special)}・収集 ${fmt(d.sets)}</small>${!opponent&&d.goal?`<div class="good tiny">目的 ${fmt(d.goal)}点</div>`:''}`;}
 function preview(s,b){let p=s.p[0],k=s.market[s.turn];if(!b)return `見送り時：残金 <b>${p.cash}枚</b> · 公開 <b>${M.score(p).public}点</b>${s.turn===11?` · 最終 ${M.score(p).total}点`:''}`;let scores=[];for(let o=0;o<=s.p[1].cash;o++)if(M.winner(b,o,s.priority)===0)scores.push(M.score(M.acquired(p,k,b,o,s.turn)));let q=M.acquired(p,k,b,0,s.turn),range=key=>{let v=scores.map(x=>x[key]);return Math.min(...v)===Math.max(...v)?Math.min(...v):Math.min(...v)+'〜'+Math.max(...v)};return `落札時：残金 <b>${q.cash}枚</b> · 公開 <b>${range('public')}点</b>${s.turn===11?` · 最終 ${range('total')}点`:''}${q.cash!==p.cash-b?'（特殊効果込み）':''}`;}
