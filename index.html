@@ -12,6 +12,7 @@ button.difficulty{display:grid;grid-template-columns:clamp(96px,22vw,156px) 1fr;
 button.goalbutton{display:grid;grid-template-columns:auto 1fr auto;gap:12px;justify-content:initial}.goalbutton .market-icon{width:clamp(50px,9vw,68px);height:auto}
 .opponent{display:grid;grid-template-columns:minmax(0,1fr) clamp(72px,19%,150px) auto;column-gap:5px;align-items:start}
 .opponent>.merchant{grid-area:1/2/5/3;align-self:center;width:100%;height:104px;object-fit:contain;margin:0}
+.opponent>.merchant[data-difficulty="normal"]{width:min(100%,130px);height:auto;aspect-ratio:5/4;object-fit:cover;object-position:center top;justify-self:center}
 .opponent .playerhead{display:contents}.opponent .playerhead>div:first-child{grid-area:1/1}.opponent .stats{grid-area:1/3;justify-self:end}
 .opponent>:not(.merchant):not(.playerhead){grid-column:1}.opponent .owned{grid-template-columns:repeat(auto-fit,minmax(min(44px,100%),1fr))}
 .awakening{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:6px;padding:6px 9px;background:#fff1c8;color:#553713;border-left:4px solid #a86b18;border-radius:4px;font-size:.92rem;line-height:1.4}.awakening strong{background:#724719;color:white;border-radius:5px;padding:0 5px}
@@ -165,7 +166,7 @@ function battlePortrait(s){
   const gap=M.score(s.p[1]).public-M.score(s.p[0]).public;
   const mood=gap>=5?'happy':gap<=-5?'sad':'focused';
   const feeling={happy:'うれしそう',focused:'真剣',sad:'悲しそう'};
-  return `<img class="merchant" src="./art/expressions/${s.difficulty}-${mood}.png" alt="${s.difficulty.toUpperCase()}の商人（${feeling[mood]}）">`;
+  return `<img class="merchant" data-difficulty="${s.difficulty}" src="./art/expressions/${s.difficulty}-${mood}.png" alt="${s.difficulty.toUpperCase()}の商人（${feeling[mood]}）">`;
 }
 function reviewMatch(s,scores){
   const rows=s.history;
