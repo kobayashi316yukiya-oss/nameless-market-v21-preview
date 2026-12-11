@@ -22,7 +22,7 @@ button.goalbutton{display:grid;grid-template-columns:auto 1fr auto;gap:12px;just
 .score-trend{--you:#297465;--cpu:#77539c}.score-trend svg{width:100%;height:auto;display:block;max-height:280px}.score-trend svg text{fill:currentColor;font-size:15px}.series-you{stroke:var(--you);fill:var(--you)}.series-cpu{stroke:var(--cpu);fill:var(--cpu)}
 .trend-key{display:flex;gap:18px;margin:8px 0;font-weight:600;font-size:.88rem}.trend-key span::before{content:"";display:inline-block;vertical-align:middle;width:24px;border-top:3px solid var(--you);margin-right:6px}.trend-key span+span::before{border-color:var(--cpu);border-top-style:dashed}
 body[data-theme=d] .score-trend{--you:#79ccad;--cpu:#c49bea}
-.match-review h3{color:var(--accent);font-size:1rem;margin:.3em 0}.match-review p{line-height:1.75;margin:.3em 0}.match-review>div+div{border-top:1px solid var(--line);padding-top:.65em}.expert-portrait{display:flex;flex-direction:column;align-items:center}.expert-portrait img.merchant{height:0;min-height:0;flex:1;width:100%;object-fit:contain;margin:0}</style></head><body data-theme="a"><div id="app"></div><div id="modal" hidden></div><noscript>JavaScriptを有効にしてください。</noscript><script src="./bgm.js"></script><script>/* Ver.2.1: independent rules and AI. No external calls. */
+.match-review h3{color:var(--accent);font-size:1rem;margin:.3em 0}.match-review p{line-height:1.75;margin:.3em 0}.match-review>div+div{border-top:1px solid var(--line);padding-top:.65em}</style></head><body data-theme="a"><div id="app"></div><div id="modal" hidden></div><noscript>JavaScriptを有効にしてください。</noscript><script src="./bgm.js"></script><script>/* Ver.2.1: independent rules and AI. No external calls. */
 (function(root){
 const C=[
 ['黄金の鍵',1,2,'封印された宝箱とセットで＋4点','🗝'],['古代の羅針盤',1,0,'古地図とセットで＋2点','🧭'],['未来を映す鏡',1,0,'次ラウンドの3商品を先行確認（最終ラウンドでは無効）','🪞'],['職人の紋章',1,1,'次に落札した商品の支払いを2枚減額（最低1枚）','⚒'],['呪われた偶像',1,2,'他の遺物2枚以上で＋3点','🗿'],['古代の石像',3,1,'鑑定書のセット対象','🏛'],['封印された宝箱',2,1,'黄金の鍵とセットで＋4点','📦'],['王家の宝冠',4,1,'鑑定書のセット対象','👑'],['深紅の宝石',2,2,'他の財宝があれば＋2点','💎'],['金の延べ棒',2,2,'落札直後に資金2枚獲得','🪙'],['銀の聖杯',2,0,'文書を1枚以上所持で＋1点','🏆'],['漆黒の真珠',1,0,'唯一の財宝なら＋2点（後から条件を失うと減点）','⚫'],['古地図',2,0,'古代の羅針盤とセットで＋2点','🗺'],['鑑定書',1,2,'王家の宝冠または古代の石像を所持で＋2点（重複なし）','📜'],['商人の契約書',1,0,'次の競りで1枚以上入札して落札できなかった場合、コイン1枚獲得','📃'],['禁断の魔導書',2,1,'他の文書があれば＋2点','📕'],['商人の帳簿',1,1,'終了時の残金2枚につき＋1点（最大2点）','📒'],['有力者の紹介状',1,2,'次ラウンド開始時に資金2枚獲得（最終ラウンドでは無効）','✉️']].map((a,i)=>({id:i,name:a[0],base:a[1],kind:a[2],effect:a[3],icon:`<img class="market-icon" src="./art/item-${i}.png" alt="">`,cat:Math.floor(i/6)}));
@@ -165,7 +165,6 @@ function battlePortrait(s){
   const gap=M.score(s.p[1]).public-M.score(s.p[0]).public;
   const mood=gap>=5?'happy':gap<=-5?'sad':'focused';
   const feeling={happy:'うれしそう',focused:'真剣',sad:'悲しそう'};
-  if (s.difficulty === 'expert') return `<div class="merchant expert-portrait">${portrait(s.difficulty)}<small>${feeling[mood]}</small></div>`;
   return `<img class="merchant" src="./art/${s.difficulty}-${mood}.png" alt="${s.difficulty.toUpperCase()}の商人（${feeling[mood]}）">`;
 }
 function reviewMatch(s,scores){
