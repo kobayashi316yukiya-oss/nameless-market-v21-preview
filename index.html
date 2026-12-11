@@ -62,7 +62,38 @@ if(k===8)v+=b>=1?2:Math.min(1.5,rest*.2);else if(c===1&&has(p,8)&&b===1)v+=2;if(
 if(k===16)v+=Math.min(2,p.cash/6);if(k===2&&turn<9)v+=.35;if(k===3&&rest)v+=.9;if(k===9)v+=1;if(k===14&&rest)v+=.35;if(k===17&&turn<9)v+=1;let before=Math.min(2,...n);n[c]++;let after=Math.min(2,...n);v+=3*(after-before);if(after===before&&n[c]<=2&&rest>0)v+=n[c]<=Math.min(a,b,z)+1?Math.min(1.3,rest*.14):.15;
 if(!opponent){let g=p.goal,q=copy(p);q.owned.push(k);if(goalok(q)&&!goalok(p))v+=3;else if(rest&&g<5){let good=g===c||g===3&&(c===0||c===2)||g===4&&(c===0||c===1);if(good&&n[c]<=(g<3?3:2))v+=Math.min(.8,rest*.12);}}return Math.max(0,v);}
 // Forecast bids from public information, including what the rival has seen us bid.
-function expertBid(x, rng) {
+function normalizeWeights(weights) {
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  return weights.map(weight => weight / total);
+}
+
+function forecastBids(baseWeights, x, memory) {
+  // Models: existing CPU forecast, fixed bids from 0 through 10, and a repeated last bid.
+  const fixedBidCount = 11;
+  const prior = [0.65, ...Array(fixedBidCount).fill(0.30 / fixedBidCount), 0.05];
+  const observed = x.history.at(-1);
+  let confidence = prior;
+  if (x.turn > 0 && memory.lastTurn === x.turn - 1 &&
+      Array.isArray(memory.forecasts) && memory.forecasts.length === prior.length &&
+      Array.isArray(memory.confidence) && memory.confidence.length === prior.length) {
+    const evidence = memory.forecasts.map((model, i) => model?.[observed] * memory.confidence[i]);
+    if (evidence.every(weight => Number.isFinite(weight) && weight > 0 && weight <= 1)) {
+      // Keep some prior weight so a mid-game change of strategy can be learned.
+      confidence = normalizeWeights(evidence).map((weight, i) => 0.88 * weight + 0.12 * prior[i]);
+    }
+  }
+  function nearBid(amount) {
+    const target = Math.min(x.o.cash, amount);
+    return normalizeWeights(baseWeights.map((_, bid) => 0.01 + Math.exp(-2.2 * Math.abs(bid - target))));
+  }
+  const forecasts = [normalizeWeights(baseWeights),
+    ...Array.from({length: fixedBidCount}, (_, amount) => nearBid(amount)), nearBid(observed ?? 4)];
+  Object.assign(memory, {lastTurn: x.turn, forecasts, confidence});
+  return baseWeights.map((_, bid) =>
+    forecasts.reduce((sum, model, i) => sum + confidence[i] * model[bid], 0));
+}
+
+function expertBid(x, rng, memory) {
   const {p, o, turn, known, priority, history} = x;
   const item = known[turn];
   const weights = Array(o.cash + 1).fill(0.02);
@@ -79,10 +110,19 @@ function expertBid(x, rng) {
   }
   for (const past of history) weights[Math.min(o.cash, past)] += 12 / history.length;
 
+  const bidProbability = forecastBids(weights, x, memory);
+  const later = known.slice(turn + 1, 3 * (Math.floor(turn / 3) + 1));
+  function reserveFactor(player) {
+    if (!later.length) return 1;
+    const peak = Math.max(...later.map(k => est(player, k, turn, known, player === o)));
+    const price = Math.max(2, 0.75 * peak + 1);
+    return 1 + 0.25 * clamp((price * later.length - player.cash) / price, -1, 1);
+  }
+  const ownReserve = reserveFactor(p), rivalReserve = reserveFactor(o);
   const remaining = 11 - turn;
   const income = 4 * (3 - Math.floor(turn / 3));
   function coinValue(player) {
-    return clamp(remaining * 3.6 / (player.cash + income + 1), 0.32, 1.8);
+    return (player === p ? ownReserve : rivalReserve) * clamp(remaining * 3.6 / (player.cash + income + 1), 0.32, 1.8);
   }
   const value = est(p, item, turn, known);
   const rivalValue = est(o, item, turn, known, true);
@@ -106,20 +146,28 @@ function expertBid(x, rng) {
         swing = -rivalValue - bonus(item, other, bid) + coinValue(o) * (pay(o, other) - (item === 9 ? 2 : 0));
         if (p.contract && bid > 0) swing += coinValue(p);
       }
-      utility += weights[other] * swing;
+      utility += bidProbability[other] * swing;
     }
     if (utility > best) { best = utility; choice = bid; }
   }
   return choice;
 }
-function aiBid(x,rng=Math.random){let {p,o,turn,known,priority,history,difficulty}=x,k=known[turn],cap=p.cash,rest=11-turn;if(!cap)return 0;if(difficulty==='expert')return expertBid(x,rng);if(difficulty==='easy')return Math.min(cap,Math.floor(rng()*5));let v=est(p,k,turn,known),ov=est(o,k,turn,known,true),budget=(p.cash+4*(3-Math.floor(turn/3)))/(12-turn)*2,cost=clamp(1.2-v*.025+(4-budget)*.12,.35,1.8);if(difficulty==='normal'){let b=Math.round(Math.min((v+.45*ov)/cost,budget+2));if(C[k].kind===0&&b===4&&v<4.5)b=3;if(C[k].kind===1&&b===4&&cap>=5&&v>=3)b=5;return clamp(b,0,cap);}
+function aiBid(x,rng=Math.random,memory={}){let {p,o,turn,known,priority,history,difficulty}=x,k=known[turn],cap=p.cash,rest=11-turn;if(!cap)return 0;if(difficulty==='expert')return expertBid(x,rng,memory);if(difficulty==='easy')return Math.min(cap,Math.floor(rng()*5));let v=est(p,k,turn,known),ov=est(o,k,turn,known,true),budget=(p.cash+4*(3-Math.floor(turn/3)))/(12-turn)*2,cost=clamp(1.2-v*.025+(4-budget)*.12,.35,1.8);if(difficulty==='normal'){let b=Math.round(Math.min((v+.45*ov)/cost,budget+2));if(C[k].kind===0&&b===4&&v<4.5)b=3;if(C[k].kind===1&&b===4&&cap>=5&&v>=3)b=5;return clamp(b,0,cap);}
 let mean=history.length?history.reduce((a,b)=>a+b,0)/history.length:3.5,pred=clamp(.75*ov+1.3,0,o.cash),prob=Array.from({length:o.cash+1},(_,b)=>.28*Math.exp(-Math.abs(b-pred)/1.35)/3+.72*(.15*Math.exp(-Math.abs(b-mean)/1.5)+history.reduce((s,h)=>s+Math.exp(-Math.abs(b-Math.min(h,o.cash))/.55)/Math.max(1,history.length),0))/2),sum=prob.reduce((a,b)=>a+b,0);prob=prob.map(z=>z/sum);let best=-Infinity,bb=0;
 for(let b=0;b<=cap;b++){let u=0;for(let z=0;z<=o.cash;z++){let win=b>z||(b===z&&b>0&&priority),utility=0;if(win){if(rest===0){let q=acquired({...p,contract:false},k,b,z,turn);let qopp=z>0?acquired({...o,goal:null,contract:false},k,z,Math.min(b,z),turn):o;utility=score(q).total-score(p).total+.65*(score(qopp).total-score(o).total);}else utility=v+.65*ov+bonus(k,b,z)-cost*pay(p,b)-Math.max(0,b-budget)*.18;}else if(p.contract&&b>0)utility=rest?cost:score({...p,cash:p.cash+1}).total-score(p).total;u+=prob[z]*utility;}u+=rng()*1e-6;if(u>best){best=u;bb=b;}}return bb;}
 // Standard SHA-256, synchronous; works on local files and HTTPS.
 function sha256(str){let bytes=new TextEncoder().encode(str),l=bytes.length,buf=new Uint8Array(Math.ceil((l+9)/64)*64);buf.set(bytes);buf[l]=128;let dv=new DataView(buf.buffer);dv.setUint32(buf.length-4,l*8);let K=[],H=[],n=2;while(K.length<64){let prime=true;for(let j=2;j*j<=n;j++)if(n%j===0){prime=false;break;}if(prime){if(H.length<8)H.push((Math.sqrt(n)%1*4294967296)>>>0);K.push((Math.cbrt(n)%1*4294967296)>>>0);}n++;}let ro=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<buf.length;off+=64){let w=new Uint32Array(64);for(let i=0;i<16;i++)w[i]=dv.getUint32(off+i*4);for(let i=16;i<64;i++){let a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(ro(a,7)^ro(a,18)^(a>>>3))+w[i-7]+(ro(b,17)^ro(b,19)^(b>>>10)))>>>0;}let [a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){let t1=(h+(ro(e,6)^ro(e,11)^ro(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((ro(a,2)^ro(a,13)^ro(a,22))+((a&b)^(a&c)^(b&c)))>>>0;[a,b,c,d,e,f,g,h]=[(t1+t2)>>>0,a,b,c,(d+t1)>>>0,e,f,g];}H=H.map((x,i)=>(x+[a,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,'0')).join('');}
 function salt(){let a=new Uint8Array(24);if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(a);else for(let i=0;i<a.length;i++)a[i]=Math.random()*256;return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');}
 function commitMarket(s){let payload=JSON.stringify({market:s.market,opts:s.opts,aiGoal:s.p[1].goal,initialPriority:s.priority})+':'+salt();s.marketCommit={payload,hash:sha256(payload)};}
-function prepare(s){if(s.phase!=='bid'||s.pending)return;let bid=aiBid(view(s,1)),payload=`${s.id}:${s.turn+1}:${bid}:${salt()}`;s.pending={bid,payload,hash:sha256(payload)};}
+function prepare(s) {
+  if (s.phase !== 'bid' || s.pending) return;
+  if (s.difficulty === 'expert' && (!s.expertMemory || typeof s.expertMemory !== 'object' || Array.isArray(s.expertMemory))) {
+    s.expertMemory = {};
+  }
+  const bid = aiBid(view(s, 1), Math.random, s.expertMemory);
+  const payload = `${s.id}:${s.turn+1}:${bid}:${salt()}`;
+  s.pending = {bid, payload, hash: sha256(payload)};
+}
 function submit(s,bid){if(!s.pending||sha256(s.pending.payload)!==s.pending.hash||Number(s.pending.payload.split(':')[2])!==s.pending.bid)throw Error('事前確定データの検証に失敗');return resolve(s,bid,s.pending.bid);}
 root.Market={C,G,K,KT,CAT,counts,goalok,effects,score,bonus,winner,player,create,pay,acquired,resolve,advance,selectGoal,marginal,view,aiBid,sha256,commitMarket,prepare,submit,copy};if(typeof module!=='undefined')module.exports=root.Market;
 })(globalThis);
