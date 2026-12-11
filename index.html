@@ -315,7 +315,12 @@ function records(){return data.records.length?data.records.slice().reverse().map
 function difficultyButton(level, description, hell=false){
   const cleared=hasCleared(level);
   const mark=cleared && !hell?'<span class="clear-mark" lang="en">complete</span>':'';
-  const label=`${mark}${portrait(level)}<span><b>${level.toUpperCase()}</b><small>${description}</small></span>`;
+  let title=level.toUpperCase();
+  if(hell && level==='easy'){
+    title='HELLモード「王家の御用達」';
+    description='財宝に関する特殊ルール・商品が追加された高難易度モードです';
+  }
+  const label=`${mark}${portrait(level)}<span><b>${title}</b><small>${description}</small></span>`;
   if(hell)return `<button class="difficulty cleared" disabled>${label}</button>`;
   return btn(label, 'start:'+level, cleared?'difficulty cleared':'difficulty');
 }
