@@ -191,6 +191,9 @@ function save(){try{localStorage.setItem(key,JSON.stringify(data));storageErr=''
 function validData(d){try{if(!d||!Array.isArray(d.records)||!d.settings||!themes.some(t=>t[0]===d.settings.theme)||typeof d.settings.sound!=='boolean'||typeof d.settings.effects!=='boolean')return false;for(let r of d.records)if(!r||!Array.isArray(r.scores)||r.scores.length!==2||!r.scores.every(Number.isFinite)||!Array.isArray(r.history)||!Array.isArray(r.goals)||r.goals.some(g=>!G[g]))return false;let s=d.game;if(!s)return true;if(s.version!=='2.1'||!['goal','bid','result','end'].includes(s.phase)||!Number.isInteger(s.turn)||s.turn<0||s.turn>12||!['easy','normal','hard','expert'].includes(s.difficulty)||![0,1].includes(s.priority)||!Array.isArray(s.market)||s.market.length!==12||new Set(s.market).size!==12||s.market.some((k,i)=>!C[k]||C[k].cat!==i%3)||!Array.isArray(s.opts)||s.opts.length!==2||s.opts.some(x=>!Array.isArray(x)||x.length!==2||x.some(g=>!G[g]))||new Set(s.opts.flat()).size!==4||!Array.isArray(s.p)||s.p.length!==2||!Array.isArray(s.history)||s.history.length!==(s.phase==='result'?s.turn+1:s.turn))return false;if(s.phase==='end'&&s.turn!==12||s.phase!=='end'&&s.turn===12)return false;for(let [i,p] of s.p.entries()){if(!Number.isInteger(p.cash)||p.cash<0||p.cash>60||!Array.isArray(p.owned)||p.owned.some(k=>!C[k])||new Set(p.owned).size!==p.owned.length||!Array.isArray(p.awake)||p.awake.some(k=>!p.owned.includes(k))||new Set(p.awake).size!==p.awake.length||!(p.goal===null&&i===0&&s.phase==='goal'||s.opts[i].includes(p.goal))||![0,2].includes(p.discount)||![0,2].includes(p.intro)||typeof p.contract!=='boolean'||![-1,0,1,2].includes(p.mirror))return false;}if(!s.marketCommit||M.sha256(s.marketCommit.payload)!==s.marketCommit.hash)return false;let payload=JSON.parse(s.marketCommit.payload.slice(0,s.marketCommit.payload.lastIndexOf(':')));if(JSON.stringify(payload.market)!==JSON.stringify(s.market)||JSON.stringify(payload.opts)!==JSON.stringify(s.opts)||payload.aiGoal!==s.p[1].goal)return false;for(let [i,r] of s.history.entries())if(r.k!==s.market[i]||r.turn!==i||!Array.isArray(r.bids)||r.bids.length!==2||r.bids.some(b=>!Number.isInteger(b)||b<0)||![-1,0,1].includes(r.w)||!r.payload||M.sha256(r.payload)!==r.commit||Number(r.payload.split(':')[2])!==r.bids[1])return false;if(s.phase==='bid'&&(!s.pending||M.sha256(s.pending.payload)!==s.pending.hash||Number(s.pending.payload.split(':')[2])!==s.pending.bid||s.pending.bid<0||s.pending.bid>s.p[1].cash))return false;return true;}catch(e){return false;}}
 const goalArt=i=>`<img class="market-icon" src="./art/goal-${i}.png" alt="">`;
 const merchants={easy:'猫耳の見習い商人',normal:'犬の旅商人',hard:'星読みの鑑定士',expert:'竜族の商人'};
+function hellPortrait(level, pose){
+  return `<img class="merchant" src="./art/hell/${level}-${pose}.webp" alt="HELLモードの${merchants[level]}（真剣）">`;
+}
 const portrait=d=>`<img class="merchant" data-difficulty="${d}" src="./art/${d}-stand.png" alt="${merchants[d]}">`;
 const btn=(label,action,cls='')=>`<button class="${cls}" data-action="${action}">${label}</button>`;function nav(){return `<nav class="nav" aria-label="参照メニュー">${[['📚','図鑑','catalog'],['◎','目的','goals'],['◫','セット','sets'],['↶','履歴','history'],['▤','ルール','rules']].map(([i,n,a])=>btn(`<span>${i}</span>${n}`,'modal:'+a)).join('')}</nav>`;}function header(){return `<header class="header"><strong class="brand">⚖ バトルマーケット</strong><div class="row">${btn('ホーム','home')}${btn('設定','modal:settings')}</div></header>`;}
 const titleScenes={market:'宝箱を囲む市場',auction:'火花散る競り合い',mishap:'競り市の大騒動',complete:'勝者への祝福・COMPLETEおめでとう！'};
@@ -263,6 +266,7 @@ function publicScoreChart(history){
   return `<div class="panel score-trend"><h2>公開得点推移</h2><div class="trend-key"><span>あなた</span><span>CPU</span></div><svg viewBox="0 0 560 212" role="img" aria-label="開始時から各競り終了までの公開得点。あなた：${scores.map(p=>p[0]).join('、')}点。CPU：${scores.map(p=>p[1]).join('、')}点。"><text x="12" y="15">点</text>${grid}${ticks}${lines}<text x="290" y="208" text-anchor="middle">競り回数</text></svg></div>`;
 }
 function battlePortrait(s){
+  if(Object.hasOwn(hellStages,s.hellStage))return hellPortrait(s.hellStage,'battle');
   const gap=M.score(s.p[1]).public-M.score(s.p[0]).public;
   const mood=gap>=5?'happy':gap<=-5?'sad':'focused';
   const feeling={happy:'うれしそう',focused:'真剣',sad:'悲しそう'};
@@ -327,7 +331,7 @@ function difficultyButton(level, description, hell=false){
     title=`HELLモード「${stage.name}」`;
     description=`${stage.category}に関する特殊ルール・商品が追加された高難易度モードです`;
   }
-  const label=`${mark}${portrait(level)}<span><b>${title}</b><small>${description}</small></span>`;
+  const label=`${mark}${hell?hellPortrait(level,'stand'):portrait(level)}<span><b>${title}</b><small>${description}</small></span>`;
   if(hell)return `<button class="difficulty cleared" disabled>${label}</button>`;
   return btn(label, 'start:'+level, cleared?'difficulty cleared':'difficulty');
 }
