@@ -165,7 +165,7 @@ function battlePortrait(s){
   const gap=M.score(s.p[1]).public-M.score(s.p[0]).public;
   const mood=gap>=5?'happy':gap<=-5?'sad':'focused';
   const feeling={happy:'うれしそう',focused:'真剣',sad:'悲しそう'};
-  return `<img class="merchant" src="./art/${s.difficulty}-${mood}.png" alt="${s.difficulty.toUpperCase()}の商人（${feeling[mood]}）">`;
+  return `<img class="merchant" src="./art/expressions/${s.difficulty}-${mood}.png" alt="${s.difficulty.toUpperCase()}の商人（${feeling[mood]}）">`;
 }
 function reviewMatch(s,scores){
   const rows=s.history;
