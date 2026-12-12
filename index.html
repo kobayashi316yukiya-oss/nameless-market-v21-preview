@@ -907,7 +907,7 @@ function settings(){
   const mat=data.settings.mat;
   const status=mat?'使用中　'+hellStages[mat].name:'記念絵・プレイマット';
   return `${btn(`<b>攻略報酬</b><small>${status} ›</small>`,'modal:rewards','reward-link')}
-    <h3>テーマ</h3><div class="stack">${themes.map(([id,n,cs])=>btn(`${n}<div class="swatches">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`,'theme:'+id,data.settings.theme===id?'selected':'')).join('')}</div><h3 style="margin-top:12px">音楽・効果音</h3><label class="setting">BGM<input type="checkbox" id="bgm" ${data.settings.bgm?'checked':''}></label><label class="setting" for="bgmVolume">BGM音量 <span id="bgmLevel">${data.settings.bgmVolume}%</span></label><input type="range" id="bgmVolume" min="0" max="100" step="5" value="${data.settings.bgmVolume}" aria-label="BGM音量"><p class="muted">ホーム：王宮の市場 ／ 対戦：金貨の駆け引き。最初のタップ後に再生します。</p><label class="setting">効果音<input type="checkbox" id="sound" ${data.settings.sound?'checked':''}></label><label class="setting">覚醒・コンボ演出<input type="checkbox" id="effects" ${data.settings.effects?'checked':''}></label><h3 style="margin-top:12px">保存データ</h3><p class="muted">この端末に自動保存。端末間同期なし。Safariのデータ消去等で失われる可能性があります。</p><div class="stack" style="margin-top:8px">${btn('JSONバックアップを書き出す','export')}${btn('JSONから復元する','import')}<input type="file" id="importfile" accept="application/json,.json" hidden></div><p class="footnote">GitHub Pagesで公開した場合、初回オンライン読み込み後にオフライン対応。iPhoneのSafariから「ホーム画面に追加」で起動可能。単体HTML版ではPWA機能なし。</p>`;}
+    <h3>テーマ</h3><div class="stack">${themes.map(([id,n,cs])=>btn(`${n}<div class="swatches">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`,'theme:'+id,data.settings.theme===id?'selected':'')).join('')}</div><h3 style="margin-top:12px">音楽・効果音</h3><label class="setting">BGM（オフで効果音も消音）<input type="checkbox" id="bgm" ${data.settings.bgm?'checked':''}></label><label class="setting" for="bgmVolume">BGM音量 <span id="bgmLevel">${data.settings.bgmVolume}%</span></label><input type="range" id="bgmVolume" min="0" max="100" step="5" value="${data.settings.bgmVolume}" aria-label="BGM音量"><p class="muted">ホーム：王宮の市場 ／ 対戦：金貨の駆け引き。最初のタップ後に再生します。</p><label class="setting">効果音<input type="checkbox" id="sound" ${soundEnabled()?'checked':''} ${data.settings.bgm?'':'disabled'}></label><label class="setting">覚醒・コンボ演出<input type="checkbox" id="effects" ${data.settings.effects?'checked':''}></label><h3 style="margin-top:12px">保存データ</h3><p class="muted">この端末に自動保存。端末間同期なし。Safariのデータ消去等で失われる可能性があります。</p><div class="stack" style="margin-top:8px">${btn('JSONバックアップを書き出す','export')}${btn('JSONから復元する','import')}<input type="file" id="importfile" accept="application/json,.json" hidden></div><p class="footnote">GitHub Pagesで公開した場合、初回オンライン読み込み後にオフライン対応。iPhoneのSafariから「ホーム画面に追加」で起動可能。単体HTML版ではPWA機能なし。</p>`;}
 function audit(){let s=data.game;if(!s)return '<p>対戦を開始してください。</p>';return `<p class="muted">入札はプレイヤーが操作する前に確定。公開後の元データをSHA-256で検証します。</p><h3>市場コミットメント</h3><div class="hash">${esc(s.marketCommit.hash)}</div>${s.phase==='end'?`<p class="good">照合 ${M.sha256(s.marketCommit.payload)===s.marketCommit.hash?'成功':'失敗'}</p><div class="hash">${esc(s.marketCommit.payload)}</div>`:''}${s.pending?`<h3 style="margin-top:10px">今回のCPU入札ハッシュ</h3><div class="hash">${esc(s.pending.hash)}</div>`:''}${s.history.map(r=>`<div class="cardline"><div class="grow"><b>第${r.turn+1}競り ${C[r.k].name}</b><p class="good">${M.sha256(r.payload)===r.commit?'照合成功':'照合失敗'}</p><details><summary>元データとハッシュ</summary><div class="hash">${esc(r.payload)}<br>${esc(r.commit)}</div></details></div></div>`).join('')}<p class="footnote">端末内の検証であり、外部の独立した第三者による保証ではありません。</p>`;}
 function recordStage(record){
   const stage=Object.hasOwn(hellStages,record.hellStage)?hellStages[record.hellStage]:null;
@@ -1298,12 +1298,13 @@ function loadAwardSound(){
   return awardSoundLoad;
 }
 
+// BGM mutes all audio without overwriting the player's separate SE preference.
+function soundEnabled(){return data.settings.bgm && data.settings.sound;}
 function unlockMusic(){
-  if(!data.settings.bgm&&!data.settings.sound)return;
+  if(!data.settings.bgm)return;
   try{
     audio ||= new (window.AudioContext||window.webkitAudioContext)();
-    if(data.settings.bgm)window.MarketMusic?.unlock(audio);
-    else if(audio.state!=='running')audio.resume().catch(()=>{});
+    window.MarketMusic?.unlock(audio);
     if(data.settings.sound)loadAwardSound();
   }catch(error){}
 }
@@ -1348,7 +1349,7 @@ function playResultNotes(r){
 
 async function playResultSound(r,hasCombo){
   stopResultSound();
-  if(!data.settings.sound||document.hidden)return;
+  if(!soundEnabled()||document.hidden)return;
   unlockMusic();
   if(!audio)return;
   const version=resultSoundVersion;
@@ -1475,8 +1476,16 @@ function action(a){let [cmd,arg]=a.split(':'),s=data.game;if(cmd==='modal'){show
     return;
   }
   if(cmd==='export'){let url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='nameless-market-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);return;}if(cmd==='import'){$('importfile').click();return;}}
-document.addEventListener('click',e=>{let el=e.target.closest('[data-action]');if(!el)return;let a=el.dataset.action;if(a==='backdrop'){if(e.target===el)close();return;}try{action(a);}catch(err){alert(err.message);}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close();if(e.key==='Tab'&&!modal.hidden){let f=[...modal.querySelectorAll('button,input:not([hidden]),summary,[tabindex="0"]')].filter(x=>!x.disabled);if(f.length&&e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus();}else if(f.length&&!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus();}}});document.addEventListener('change',async e=>{if(e.target.id==='bid')updateBid(e.target.value);if(['sound','effects','bgm'].includes(e.target.id)){data.settings[e.target.id]=e.target.checked;save();if(e.target.id==='bgm'){syncMusic();if(data.settings.bgm)unlockMusic();}
-  if(e.target.id==='sound'){if(data.settings.sound)unlockMusic();else stopResultSound();}
+document.addEventListener('click',e=>{let el=e.target.closest('[data-action]');if(!el)return;let a=el.dataset.action;if(a==='backdrop'){if(e.target===el)close();return;}try{action(a);}catch(err){alert(err.message);}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close();if(e.key==='Tab'&&!modal.hidden){let f=[...modal.querySelectorAll('button,input:not([hidden]),summary,[tabindex="0"]')].filter(x=>!x.disabled);if(f.length&&e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus();}else if(f.length&&!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus();}}});document.addEventListener('change',async e=>{if(e.target.id==='bid')updateBid(e.target.value);if(['sound','effects','bgm'].includes(e.target.id)){data.settings[e.target.id]=e.target.checked;save();
+  if(e.target.id==='bgm'){
+    $('sound').disabled=!data.settings.bgm;
+    $('sound').checked=soundEnabled();
+    syncMusic();
+  }
+  if(e.target.id==='sound'||e.target.id==='bgm'){
+    if(!soundEnabled())stopResultSound();
+    if(data.settings.bgm)unlockMusic();
+  }
   if(e.target.id==='effects'&&!data.settings.effects)finishAwardAnimation();
 }if(e.target.id==='bgmVolume'){data.settings.bgmVolume=Number(e.target.value);save();syncMusic();}if(e.target.id==='importfile'&&e.target.files.length){try{let d=JSON.parse(await e.target.files[0].text());if(!validData(d))throw Error('形式または整合性が不正なバックアップです');if(!confirm('現在の保存データを置き換えますか？'))return;data=d;normalizeSettings();save();document.body.dataset.theme=d.settings.theme;returnHome();}catch(e){alert(e.message);}}});document.addEventListener('input',e=>{if(e.target.id==='bgmVolume'){data.settings.bgmVolume=Number(e.target.value);$('bgmLevel').textContent=data.settings.bgmVolume+'%';syncMusic();}if(e.target.id==='bid'&&e.target.value!=='')updateBid(e.target.value);});load();selectHomeTitle();render();
 if(location.protocol!=='file:'&&'serviceWorker'in navigator){
