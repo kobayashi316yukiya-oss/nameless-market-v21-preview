@@ -674,7 +674,8 @@ function selectHomeTitle(advance=false){
 }
 function homeTitle(){
   const scene=titleState.scene;
-  return `<h1 class="home-title"><button type="button" data-scene="${scene}" data-action="title" aria-label="バトルマーケット・${titleScenes[scene]}。次のタイトル画像を表示"><img src="./art/titles/${scene}.webp" alt="バトルマーケット・${titleScenes[scene]}" width="${scene==='hell-complete'?1448:1200}" height="${scene==='hell-complete'?1086:900}"></button></h1>`;
+  const complete=scene==='complete'||scene==='hell-complete';
+  return `<h1 class="home-title"><button type="button" data-scene="${scene}" data-action="title" aria-label="バトルマーケット・${titleScenes[scene]}。次のタイトル画像を表示"><img src="./art/titles/${scene}.webp" alt="バトルマーケット・${titleScenes[scene]}" width="${complete?1448:1200}" height="${complete?1086:900}"></button></h1>`;
 }
 function home(){let r=data.records,n=r.length,w=r.filter(x=>x.scores[0]>x.scores[1]).length;return `<main class="home stack">${homeTitle()}${btn('新しく対戦する','modal:new','primary')}${data.game&&data.game.phase!=='end'?btn('対戦を再開する','resume'):''}${btn('遊び方','modal:rules')}${btn('対戦履歴・戦績','modal:records')}${btn('商品・目的図鑑','modal:catalog')}${btn('設定・バックアップ','modal:settings')}<div class="panel homeStats"><div><small>対戦数</small><b>${n}</b></div><div><small>勝率</small><b>${n?(w/n*100).toFixed(0)+'%':'—'}</b></div><div><small>最高得点</small><b>${n?Math.max(...r.map(x=>x.scores[0])):'—'}</b></div></div><p class="footnote">追加費用・ログイン不要。対戦と保存はこの端末内で完結します。本番公開前の試験版です。</p>${storageErr?`<div class="error">${esc(storageErr)}</div>`:''}</main>`;}
 function itemDescription(item,s){
