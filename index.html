@@ -32,6 +32,14 @@ body[data-theme=d] .score-trend{--you:#79ccad;--cpu:#c49bea}
 .modal.hell .difficulty{background:#302330;color:var(--ink)}
 .mode-switch{margin-inline:10px auto}
 
+/* HELL stage rules */
+.hell-rule-details summary{cursor:pointer;padding-block:5px;font-weight:700}
+.hell-rule-details[open] summary{margin-bottom:10px}
+.hell-rule-body section,.hell-rule-example{border-top:1px solid var(--line);padding-top:10px}
+.hell-rule-body h4{margin:0;font-size:1rem}
+.hell-rule-lots{display:grid;gap:8px;margin:0;padding-inline-start:1.3em}
+.hell-rule-example{padding-bottom:2px}
+
 /* HELL rewards */
 .reward-link{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;text-align:left}
 .reward-link b{color:var(--accent)}
@@ -367,12 +375,12 @@ function homeTitle(){
   return `<h1 class="home-title"><button type="button" data-action="title" aria-label="バトルマーケット・${titleScenes[scene]}。次のタイトル画像を表示"><img src="./art/titles/${scene}.webp" alt="バトルマーケット・${titleScenes[scene]}" width="1200" height="900"></button></h1>`;
 }
 function home(){let r=data.records,n=r.length,w=r.filter(x=>x.scores[0]>x.scores[1]).length;return `<main class="home stack">${homeTitle()}${btn('新しく対戦する','modal:new','primary')}${data.game&&data.game.phase!=='end'?btn('対戦を再開する','resume'):''}${btn('遊び方','modal:rules')}${btn('対戦履歴・戦績','modal:records')}${btn('商品・目的図鑑','modal:catalog')}${btn('設定・バックアップ','modal:settings')}<div class="panel homeStats"><div><small>対戦数</small><b>${n}</b></div><div><small>勝率</small><b>${n?(w/n*100).toFixed(0)+'%':'—'}</b></div><div><small>最高得点</small><b>${n?Math.max(...r.map(x=>x.scores[0])):'—'}</b></div></div><p class="footnote">追加費用・ログイン不要。対戦と保存はこの端末内で完結します。本番公開前の試験版です。</p>${storageErr?`<div class="error">${esc(storageErr)}</div>`:''}</main>`;}
-function stageRules(s){
+function stageOverview(s){
   if(!s?.hellStage)return '';
   const stage=hellStages[s.hellStage];
-  return `<section class="panel stack"><strong>HELL · ${stage.name}</strong><p>${stage.rule}</p><small>必ず出品：${stage.required.map(id=>C[id].name).join('・')}</small></section>`;
+  return `<section class="panel stack"><strong>HELL · ${stage.name}</strong><p>${stage.rule}</p><small>必ず出品　${stage.required.map(id=>C[id].name).join('・')}</small>${btn('ステージの詳しいルール','modal:rules')}</section>`;
 }
-function goalScreen(s){return `<main class="home stack"><div class="hero"><div class="crest">◎</div><h1>秘密の目的を選択</h1><p class="muted">達成すれば終了時に＋3点。相手には非公開。</p></div>${stageRules(s)}${s.opts[0].map(g=>btn(`${goalArt(g)}<span><b>${G[g][0]}</b><small>${G[g][1]}</small></span><strong>＋3点</strong>`,'goal:'+g,'goalbutton')).join('')}${btn('全目的を確認','modal:goals')}${btn('商品図鑑','modal:catalog')}${btn('ホームへ','home')}</main>`;}
+function goalScreen(s){return `<main class="home stack"><div class="hero"><div class="crest">◎</div><h1>秘密の目的を選択</h1><p class="muted">達成すれば終了時に＋3点。相手には非公開。</p></div>${stageOverview(s)}${s.opts[0].map(g=>btn(`${goalArt(g)}<span><b>${G[g][0]}</b><small>${G[g][1]}</small></span><strong>＋3点</strong>`,'goal:'+g,'goalbutton')).join('')}${btn('全目的を確認','modal:goals')}${btn('商品図鑑','modal:catalog')}${btn('ホームへ','home')}</main>`;}
 function setrow(p){let cnt=M.counts(p);return `<div class="setsmini"><span>収集 ${Math.min(2,...cnt)}/2組</span>${[1,2].map(n=>`<span class="setdot" title="${n}組目">${cnt.map((c,i)=>`<span class="dot cat${i} ${c<n?'missing':''}">${['遺','財','文'][i]}${c>=n?'✓':''}</span>`).join('')}</span>`).join('')}<small>＋${Math.min(2,...cnt)*3}点</small></div>`;}
 function ownedCard(s,k){let r=s.history.find(x=>x.k===k);return `<button class="cat${C[k].cat}" data-action="detail:${k}" aria-label="${C[k].name}、落札${r?.bids[r.w]??0}枚"><span class="mini">${C[k].icon}${r?.aw?'<em>✦</em>':''}</span><span>${r?.bids[r.w]??'—'}枚</span>${r&&(r.discount||r.refund[r.w])?`<span class="tiny">実${r.paid-r.refund[r.w]}</span>`:''}</button>`;}
 function playerGoalRow(p) {
@@ -464,7 +472,14 @@ function detail(k){let c=C[k],s=data.game,r=s?.history.find(x=>x.k===k);return `
 function catalog(){let s=data.game;const items=C.filter(c=>c.id<18||hellStages[s?.hellStage]?.required.includes(c.id));return `<div class="tabs">${CAT.map((c,i)=>btn(c+' '+items.filter(item=>item.cat===i).length+'種','tab:'+i,i===tab?'selected':'')).join('')}</div>${items.filter(c=>c.cat===tab).map(c=>{let r=s?.history.find(x=>x.k===c.id),current=s&&s.phase!=='end'&&s.phase!=='goal'&&s.market[s.turn]===c.id,visible=s&&s.phase!=='goal'&&s.phase!=='end'&&s.market.slice(0,(Math.floor(s.turn/3)+1)*3).includes(c.id),mirror=s&&s.p[0].mirror===Math.floor(s.turn/3)&&s.turn<9&&s.market.slice((Math.floor(s.turn/3)+1)*3,(Math.floor(s.turn/3)+2)*3).includes(c.id);return `<div class="cardline cat${c.cat}"><div class="itemart">${c.icon}</div><div class="grow"><h3>${c.name}・${c.base}点</h3><p class="muted">${c.effect}</p><p class="good tiny">✦ ${K[c.kind]}：${KT[c.kind]} ＋1点</p>${s?`<span class="tag">${r?(r.w===-1?'流札':name(r.w)+'所有'):current?'出品中':visible?'公開済・出品予定':mirror?'鏡で先行確認':s.phase==='end'?'今回未出品':'未公開（出品未確定）'}</span>`:''}</div></div>`;}).join('')}`;}
 function goals(){let s=data.game;return `<p class="muted">候補6種類は公開情報。相手が選んだ目的・候補は終了まで非公開。</p>${G.map((g,i)=>`<div class="cardline">${goalArt(i)}<div class="grow"><h3>${g[0]} ${s?.p[0].goal===i?'（自分）':''}</h3><p class="muted">${g[1]}</p>${s?.p[0].goal===i?`<small>${M.goalok(s.p[0])?'現在条件を満たす':'未達成'}</small>`:''}</div><b>＋3点</b></div>`).join('')}`;}
 function sets(){let s=data.game;return `<div class="panel stack"><h3>万能コレクター · 最大6点</h3><p>遺物・財宝・文書を各1枚ずつで＋3点。最大2組、同じ商品は2組で重複使用できません。</p>${s?s.p.map((p,i)=>`<div><b>${name(i)}</b> ${setrow(p)}<small>遺物${M.counts(p)[0]}／財宝${M.counts(p)[1]}／文書${M.counts(p)[2]}</small></div>`).join(''):''}</div><div class="panel stack"><h3>固有セット・条件得点</h3>${[[0,'黄金の鍵＋封印された宝箱','4'],[1,'古代の羅針盤＋古地図','2'],[2,'呪われた偶像＋他の遺物2枚','3'],[3,'深紅の宝石＋他の財宝','2'],[4,'銀の聖杯＋文書','1'],[5,'漆黒の真珠が唯一の財宝','2'],[6,'鑑定書＋宝冠または石像（重複なし）','2'],[7,'禁断の魔導書＋他の文書','2']].map(([i,t,n])=>`<div><div class="row between"><span>${t}</span><b>＋${n}</b></div>${s?`<small>自分 ${M.effects(s.p[0])[i][1]}点 ／ CPU ${M.effects(s.p[1])[i][1]}点</small>`:''}</div>`).join('')}<p class="muted">条件が崩れれば得点は消失します。商人の帳簿は終了時の残金2枚につき1点（最大2点）。</p></div>`;}
-function rules(){const stage=screen==='game'&&data.game?.hellStage;return `<div class="stack">${stageRules(stage?data.game:null)}<div class="panel stack"><h3>1. ゲームの目的</h3><p>あなたとCPUは競りに参加し、限られたコインで価値のある商品を集めます。全12回の競りが終わったとき、合計得点が高い方の勝ちです。</p><p>商品そのものの得点だけでなく、商品の組み合わせ、覚醒、秘密の目的、使わずに残したコインも得点になります。</p></div><div class="panel stack"><h3>2. 対戦の準備と進み方</h3><p>最初にあなたとCPUはコインを18枚ずつ受け取ります。${stage?'このステージの指定品・特殊商品を含めて、遺物・財宝・文書が各4品、合計12品出品されます。':'全18種類の商品（遺物・財宝・文書が各6種類）の中から、各分類4種類ずつ、合計12商品が抽選されます。'}</p><p>ゲームは全4ラウンド。各ラウンドの最初に、そのラウンドで出品される3商品が公開され、遺物 → 財宝 → 文書の順に1商品ずつ競ります。</p><p>第2〜4ラウンドの開始時には、双方にコインが4枚ずつ補充されます。使わなかったコインは次の競り・ラウンドに持ち越します。</p></div><div class="panel stack"><h3>3. 秘密の目的を選ぶ</h3><p>対戦開始時、6種類の目的カードからあなたとCPUに重複しないよう2枚ずつ候補が配られます。それぞれ1枚を選び、ゲーム終了時に条件を満たしていれば＋3点です。</p><p>例えば「美術商」は遺物と財宝を2枚ずつ以上集めると達成できます。目的の種類はいつでも確認できますが、CPUが受け取った候補と選んだ目的は対戦終了まで分かりません。</p></div><div class="panel stack"><h3>4. 商品に入札する</h3><p>欲しい商品に、持っているコインの範囲で入札額を決めます。CPUの入札額はあなたが確定するまで公開されません。</p><p>入札額が高い方が商品を獲得し、その人だけが入札額を支払います。落札できなかった人はコインを失いません。</p><p><b>例：</b>あなたが6枚、CPUが4枚なら、あなたが6枚を支払って落札します。CPUの所持金は減りません。</p><p>欲しくない商品は0枚を選んで見送れます。双方が見送った場合は誰も獲得せず、次の競りへ進みます。</p></div><div class="panel stack"><h3>5. ⚖ 同額落札優先権</h3><p>ゲーム開始時に、あなたかCPUのどちらかがランダムに優先権を持ちます。現在の保有者は対戦画面の「同額優先」で確認できます。</p><p>双方が同じ枚数を入札したときは、優先権を持つ人が落札します。その直後、優先権はもう一方に移ります。</p><p><b>例：</b>あなたが優先権を持ち、双方が5枚を入札した場合、あなたが5枚を支払って落札し、次の優先権はCPUに移ります。</p><p>入札額に差があるときや、双方が0枚で見送ったときは優先権は移動しません。</p></div><div class="panel stack"><h3>6. 3種類の覚醒</h3><p>商品には、あらかじめ1種類の覚醒条件が設定されています。落札時にその条件を満たすと＋1点を獲得できます。</p><p><b>掘り出し物覚醒：</b>1〜3枚で落札すると＋1点。<br><small>例：3枚で落札した場合。</small></p><p><b>競争覚醒：</b>5〜7枚で落札し、相手との入札額の差が1枚以内なら＋1点。<br><small>例：あなた6枚、CPU5枚で落札した場合。</small></p><p><b>独占覚醒：</b>3枚以上で落札し、相手より2枚以上多く入札していれば＋1点。<br><small>例：あなた5枚、CPU3枚で落札した場合。</small></p><p>職人の紋章などの割引があっても、覚醒は割引前の入札額で判定します。一度獲得した覚醒点は最後まで残ります。</p></div><div class="panel stack"><h3>7. コンボと収集ボーナス</h3><p><b>固有効果：</b>特定の商品を組み合わせると追加点が得られます。例えば黄金の鍵と封印された宝箱を両方持っていれば＋4点です。同じセットの得点は1回だけ加算されます。</p><p>漆黒の真珠のように、後から条件を満たさなくなると追加点を失う商品もあります。商品ごとの効果は図鑑で確認できます。</p><p><b>万能コレクター：</b>遺物・財宝・文書を各1枚集めるごとに＋3点。各2枚なら2組完成して＋6点です。最大2組で、同じ商品を別の組に使うことはできません。</p><p>固有効果・収集ボーナス・覚醒・秘密の目的はそれぞれ加算できます。双方の収集状況は対戦画面やセット一覧で確認できます。</p></div><div class="panel stack"><h3>8. 得点と勝敗</h3><p>全12回の競りが終わったら、次の得点を合計します。</p><ul><li>獲得商品の基本得点</li><li>覚醒：1商品につき＋1点</li><li>商品の固有効果・コンボ</li><li>万能コレクター：1組＋3点、最大＋6点</li><li>秘密の目的：達成で＋3点</li><li>残金ボーナス：コイン3枚につき＋1点、最大＋3点</li><li>商人の帳簿を持っている場合：残金2枚につき＋1点、最大＋2点（通常の残金ボーナスに加算）</li></ul><p>合計得点が高い方が勝ち。同点なら引き分けです。</p><p>対戦中の公開得点には、秘密の目的・商人の帳簿の残金効果・残金ボーナスは含まれません。最終結果で加算されます。</p></div><div class="panel stack"><h3>9. 対戦中に確認できる情報</h3><p>双方の所持金、公開得点、獲得商品、入札額・実際の支払額、商品価値、収集ボーナスの進捗を確認できます。割引やコイン還元も区別して表示します。</p><p>画面下の図鑑・目的・セット・履歴・ルールから、対戦中でも詳しい情報を確認できます。CPUの秘密の目的は表示されません。</p></div><div class="panel stack"><h3>10. 公平な対戦</h3><p>CPUはあなたが入札する前に入札額を確定します。結果公開後に検証情報から照合できます。</p></div></div>`;}
+function rules(){
+  const stage=screen==='game'&&data.game?.hellStage;
+  const specialRules=stage?`<section class="panel stack">
+    <h3>HELL · ${hellStages[stage].name}</h3>
+    <p>追加ルールはあなたとCPUそれぞれに適用します。特殊商品も収集や秘密の目的に数えます。</p>
+    ${stageRuleBody(stage)}
+  </section>`:'';
+  return `<div class="stack">${specialRules}<div class="panel stack"><h3>1. ゲームの目的</h3><p>あなたとCPUは競りに参加し、限られたコインで価値のある商品を集めます。全12回の競りが終わったとき、合計得点が高い方の勝ちです。</p><p>商品そのものの得点だけでなく、商品の組み合わせ、覚醒、秘密の目的、使わずに残したコインも得点になります。</p></div><div class="panel stack"><h3>2. 対戦の準備と進み方</h3><p>最初にあなたとCPUはコインを18枚ずつ受け取ります。${stage?'このステージの指定品・特殊商品を含めて、遺物・財宝・文書が各4品、合計12品出品されます。':'全18種類の商品（遺物・財宝・文書が各6種類）の中から、各分類4種類ずつ、合計12商品が抽選されます。'}</p><p>ゲームは全4ラウンド。各ラウンドの最初に、そのラウンドで出品される3商品が公開され、遺物 → 財宝 → 文書の順に1商品ずつ競ります。</p><p>第2〜4ラウンドの開始時には、双方にコインが4枚ずつ補充されます。使わなかったコインは次の競り・ラウンドに持ち越します。</p></div><div class="panel stack"><h3>3. 秘密の目的を選ぶ</h3><p>対戦開始時、6種類の目的カードからあなたとCPUに重複しないよう2枚ずつ候補が配られます。それぞれ1枚を選び、ゲーム終了時に条件を満たしていれば＋3点です。</p><p>例えば「美術商」は遺物と財宝を2枚ずつ以上集めると達成できます。目的の種類はいつでも確認できますが、CPUが受け取った候補と選んだ目的は対戦終了まで分かりません。</p></div><div class="panel stack"><h3>4. 商品に入札する</h3><p>欲しい商品に、持っているコインの範囲で入札額を決めます。CPUの入札額はあなたが確定するまで公開されません。</p><p>入札額が高い方が商品を獲得し、その人だけが入札額を支払います。落札できなかった人はコインを失いません。</p><p><b>例：</b>あなたが6枚、CPUが4枚なら、あなたが6枚を支払って落札します。CPUの所持金は減りません。</p><p>欲しくない商品は0枚を選んで見送れます。双方が見送った場合は誰も獲得せず、次の競りへ進みます。</p></div><div class="panel stack"><h3>5. ⚖ 同額落札優先権</h3><p>ゲーム開始時に、あなたかCPUのどちらかがランダムに優先権を持ちます。現在の保有者は対戦画面の「同額優先」で確認できます。</p><p>双方が同じ枚数を入札したときは、優先権を持つ人が落札します。その直後、優先権はもう一方に移ります。</p><p><b>例：</b>あなたが優先権を持ち、双方が5枚を入札した場合、あなたが5枚を支払って落札し、次の優先権はCPUに移ります。</p><p>入札額に差があるときや、双方が0枚で見送ったときは優先権は移動しません。</p></div><div class="panel stack"><h3>6. 3種類の覚醒</h3><p>商品には、あらかじめ1種類の覚醒条件が設定されています。落札時にその条件を満たすと＋1点を獲得できます。</p><p><b>掘り出し物覚醒：</b>1〜3枚で落札すると＋1点。<br><small>例：3枚で落札した場合。</small></p><p><b>競争覚醒：</b>5〜7枚で落札し、相手との入札額の差が1枚以内なら＋1点。<br><small>例：あなた6枚、CPU5枚で落札した場合。</small></p><p><b>独占覚醒：</b>3枚以上で落札し、相手より2枚以上多く入札していれば＋1点。<br><small>例：あなた5枚、CPU3枚で落札した場合。</small></p><p>職人の紋章などの割引があっても、覚醒は割引前の入札額で判定します。一度獲得した覚醒点は最後まで残ります。</p></div><div class="panel stack"><h3>7. コンボと収集ボーナス</h3><p><b>固有効果：</b>特定の商品を組み合わせると追加点が得られます。例えば黄金の鍵と封印された宝箱を両方持っていれば＋4点です。同じセットの得点は1回だけ加算されます。</p><p>漆黒の真珠のように、後から条件を満たさなくなると追加点を失う商品もあります。商品ごとの効果は図鑑で確認できます。</p><p><b>万能コレクター：</b>遺物・財宝・文書を各1枚集めるごとに＋3点。各2枚なら2組完成して＋6点です。最大2組で、同じ商品を別の組に使うことはできません。</p><p>固有効果・収集ボーナス・覚醒・秘密の目的はそれぞれ加算できます。双方の収集状況は対戦画面やセット一覧で確認できます。</p></div><div class="panel stack"><h3>8. 得点と勝敗</h3><p>全12回の競りが終わったら、次の得点を合計します。</p><ul><li>獲得商品の基本得点</li><li>覚醒：1商品につき＋1点</li><li>商品の固有効果・コンボ</li><li>万能コレクター：1組＋3点、最大＋6点</li><li>秘密の目的：達成で＋3点</li><li>残金ボーナス：コイン3枚につき＋1点、最大＋3点</li><li>商人の帳簿を持っている場合：残金2枚につき＋1点、最大＋2点（通常の残金ボーナスに加算）</li>${stage?'<li>HELL・公開　ステージの条件を満たしたときに加わる点</li><li>HELL・終了時　特殊商品の条件を満たしたときに最終集計で加わる点</li>':''}</ul><p>合計得点が高い方が勝ち。同点なら引き分けです。</p><p>対戦中の公開得点には、秘密の目的・商人の帳簿の残金効果・残金ボーナスは含まれません。最終結果で加算されます。</p></div><div class="panel stack"><h3>9. 対戦中に確認できる情報</h3><p>双方の所持金、公開得点、獲得商品、入札額・実際の支払額、商品価値、収集ボーナスの進捗を確認できます。割引やコイン還元も区別して表示します。</p><p>画面下の図鑑・目的・セット・履歴・ルールから、対戦中でも詳しい情報を確認できます。CPUの秘密の目的は表示されません。</p></div><div class="panel stack"><h3>10. 公平な対戦</h3><p>CPUはあなたが入札する前に入札額を確定します。結果公開後に検証情報から照合できます。</p></div></div>`;}
 function settings(){
   const mat=data.settings.mat;
   const status=mat?'使用中　'+hellStages[mat].name:'記念絵・プレイマット';
@@ -473,6 +488,79 @@ function settings(){
 function audit(){let s=data.game;if(!s)return '<p>対戦を開始してください。</p>';return `<p class="muted">入札はプレイヤーが操作する前に確定。公開後の元データをSHA-256で検証します。</p><h3>市場コミットメント</h3><div class="hash">${esc(s.marketCommit.hash)}</div>${s.phase==='end'?`<p class="good">照合 ${M.sha256(s.marketCommit.payload)===s.marketCommit.hash?'成功':'失敗'}</p><div class="hash">${esc(s.marketCommit.payload)}</div>`:''}${s.pending?`<h3 style="margin-top:10px">今回のCPU入札ハッシュ</h3><div class="hash">${esc(s.pending.hash)}</div>`:''}${s.history.map(r=>`<div class="cardline"><div class="grow"><b>第${r.turn+1}競り ${C[r.k].name}</b><p class="good">${M.sha256(r.payload)===r.commit?'照合成功':'照合失敗'}</p><details><summary>元データとハッシュ</summary><div class="hash">${esc(r.payload)}<br>${esc(r.commit)}</div></details></div></div>`).join('')}<p class="footnote">端末内の検証であり、外部の独立した第三者による保証ではありません。</p>`;}
 function records(){return data.records.length?data.records.slice().reverse().map((r,i)=>`<div class="cardline"><div class="grow"><b>${r.scores[0]>r.scores[1]?'勝利':r.scores[0]===r.scores[1]?'引き分け':'敗北'} ${r.scores.join(' 対 ')}</b><p class="muted">${esc(r.date)}・${Object.hasOwn(hellStages,r.hellStage)?'HELL · '+hellStages[r.hellStage].name:r.difficulty==='expert'?'EXPERT':r.difficulty==='easy'?'EASY':r.difficulty==='hard'?'HARD':'NORMAL'}</p><details><summary>詳細</summary><p>自分：${G[r.goals[0]][0]} ／ CPU：${G[r.goals[1]][0]}</p>${r.breakdown?scoreTable(r.breakdown):''}${historyTable(r.history)}</details></div></div>`).join(''):'<p class="muted">まだ終了した対戦がありません。</p>';}
 const hellStages=M.hellStages;
+
+const hellRuleCopy={
+  easy:{
+    play:[
+      '注文品は「王家の宝冠」と「銀の聖杯」の2品です。先にどちらかを落札すると公開得点に＋1点。もう一方も落札するとさらに＋2点で、同じプレイヤーが両方そろえると合計＋3点です。',
+      'あなたとCPUが注文品を1品ずつ落札した場合は、双方に＋1点ずつ入ります。'
+    ],
+    finish:'宝飾箱と注文品はどちらを先に落札しても有効です。注文品を2品持っている場合も、宝飾箱の加点は＋1点です。',
+    example:'宝冠 → 宝飾箱 → 聖杯の順に落札すると、宝冠で公開＋1点、聖杯で公開＋2点。終了時に宝飾箱で＋1点が入り、HELLの加点は合計4点です。'
+  },
+  normal:{
+    play:[
+      '文書を落札するたびに「道標」を1個受け取ります。道標を持った状態で遺物を落札すると、自動で1個を使って探検に成功し、公開得点に＋1点が入ります。',
+      '道標はラウンドをまたいで持ち越せます。探検の成功は各プレイヤー2回までです。道標を手に入れてから落札した遺物が対象で、余った道標は得点に含まれません。'
+    ],
+    finish:'道標石を落札する時にも、道標を持っていれば探検できます。道標石の落札後に別の遺物で初めて探検に成功しても、終了時の条件を満たします。',
+    example:'第1ラウンドに古地図を落札して道標を1個獲得。第2ラウンドに道標石を落札すると道標を使って探検に成功し、公開＋1点。道標石の効果で終了時にも＋1点です。'
+  },
+  hard:{
+    play:[
+      '文書を落札したとき、自分がその前に落札した商品を確認します。前に落札した商品が遺物なら「月」、財宝なら「太陽」の予言を解読します。',
+      '判定に使うのは自分の落札順です。見送った競りやCPUが落札した競りを挟んでも、自分の最後の落札は引き継がれます。最初の落札が文書の場合や、文書を続けて落札した場合は解読が起きません。',
+      '月と太陽はそれぞれ初回の解読で公開＋1点。両方の予言を解読すると合計＋2点です。'
+    ],
+    finish:'欠けた星図の落札で予言を解読した場合も、終了時の加点条件を満たします。',
+    example:'あなたが遺物を落札し、間の財宝をCPUが落札した後、あなたが欠けた星図を落札すると「月」を解読して公開＋1点。星図の効果で終了時にも＋1点です。'
+  },
+  expert:{
+    play:[
+      '落札直前の自分の所持品を分類ごとに数えます。落札する商品の分類が、残る2分類のどちらよりも少ないとき、その分類の印を獲得します。',
+      '最少の分類が同数なら、その競りで得られる印はありません。0枚でも単独で最少なら対象になります。',
+      '遺物・財宝・文書の印は、それぞれ初めて獲得したときに公開＋1点。最大3点です。一度獲得した印は、その後に所持数が変わっても残ります。'
+    ],
+    finish:'印と同じ分類の祭具がそろうと、終了時に1組につき＋1点。3組そろっても加点は合計＋2点までです。獲得順は自由で、祭具の落札と同時に印を獲得することもできます。',
+    example:'遺物1枚・財宝1枚・文書0枚で竜印の勅書を落札すると、落札直前は文書が単独で最少なので、文書の印で公開＋1点。印と勅書がそろうため、終了時にも＋1点です。'
+  }
+};
+
+function stageRuleBody(level){
+  const stage=hellStages[level], guide=hellRuleCopy[level];
+  const required=stage.required.map(id=>C[id]);
+  const specialLots=required.filter(item=>item.id>=18);
+  return `<div class="stack hell-rule-body">
+    <p><b>必ず出品</b>　${required.map(item=>item.name).join('、')}</p>
+    <section class="stack">
+      <h4>対戦中の加点</h4>
+      ${guide.play.map(paragraph=>`<p>${paragraph}</p>`).join('')}
+    </section>
+    <section class="stack">
+      <h4>特殊商品と終了時の加点</h4>
+      <ul class="hell-rule-lots">${specialLots.map(item=>`<li>
+        <b>${item.name}</b> <span class="muted">${CAT[item.cat]}・基本${item.base}点</span>
+        <p>${item.effect}</p>
+        <small>${K[item.kind]}覚醒　${KT[item.kind]}で＋1点</small>
+      </li>`).join('')}</ul>
+      <p>${guide.finish}</p>
+    </section>
+    <div class="hell-rule-example"><b>落札の例</b><p>${guide.example}</p></div>
+  </div>`;
+}
+
+function hellRules(){
+  const stages=Object.entries(hellStages).map(([level,stage])=>`
+    <details class="panel hell-rule-details">
+      <summary>${stage.name}</summary>
+      ${stageRuleBody(level)}
+    </details>`).join('');
+  return `<p>どのステージも全4ラウンド・12競りで、最高難度CPUと対戦します。</p>
+    <p>追加ルールはあなたとCPUそれぞれに適用します。特殊商品も、分類に応じて収集や秘密の目的の枚数に含めます。HELLの得点は通常の得点に加算します。</p>
+    ${stages}
+    ${btn('ステージ選択に戻る','modal:hell')}`;
+}
+
 const rewards={
   easy:{title:'あなたからの一輪',alt:'差し出した花を受け取り、両手でこちらの手を包む猫耳の商人'},
   normal:{title:'旅のごほうび',alt:'焚き火のそばで首を撫でられ、目を細める犬の旅商人'},
@@ -566,9 +654,9 @@ function difficultyButton(level, description, hell=false){
   if(hell)return btn(label,'hellStart:'+level,cleared?'difficulty cleared':'difficulty');
   return btn(label, 'start:'+level, cleared?'difficulty cleared':'difficulty');
 }
-function showModal(n,body=null,heading=null){if(n==='hell'&&!hellUnlocked())n='new';modalName=n;const hell=n==='hell';const choosing=hell||n==='new';const titles={new:'新しい対戦',hell:'HELLモード',catalog:'商品図鑑',goals:'秘密の目的一覧',sets:'セット・得点',history:'入札履歴',rules:'遊び方',settings:'設定',rewards:'攻略報酬',audit:'公平性の検証',records:'対戦履歴・戦績',confirm:'入札確認',detail:'商品詳細'};const difficultyList=()=>`<p>${hell?'挑戦するHELLステージを選択してください。全ステージで最高難度CPUと対戦します。':'難易度を選択してください。'+(data.game&&data.game.phase!=='end'?'進行中の対戦は置き換わります。':'')}</p><div class="stack" style="margin-top:12px">${difficultyButton('easy','少額を入札する見習いCPU',hell)}${difficultyButton('normal','商品価値・残金を考慮する標準CPU',hell)}${difficultyButton('hard','入札履歴・妨害・覚醒を考慮する上級CPU',hell)}${difficultyButton('expert','相手の入札を予測し、終盤の勝敗まで読む最上位CPU',hell)}</div>`;
+function showModal(n,body=null,heading=null){if(n==='hell'&&!hellUnlocked())n='new';modalName=n;const hell=n==='hell';const choosing=hell||n==='new';const titles={new:'新しい対戦',hell:'HELLモード',catalog:'商品図鑑',goals:'秘密の目的一覧',sets:'セット・得点',history:'入札履歴',rules:'遊び方',hellRules:'HELLステージのルール',settings:'設定',rewards:'攻略報酬',audit:'公平性の検証',records:'対戦履歴・戦績',confirm:'入札確認',detail:'商品詳細'};const difficultyList=()=>`<p>${hell?'挑戦するHELLステージを選択してください。全ステージで最高難度CPUと対戦します。':'難易度を選択してください。'+(data.game&&data.game.phase!=='end'?'進行中の対戦は置き換わります。':'')}</p>${hell?btn('ステージ別のルールを見る','modal:hellRules'):''}<div class="stack" style="margin-top:12px">${difficultyButton('easy','少額を入札する見習いCPU',hell)}${difficultyButton('normal','商品価値・残金を考慮する標準CPU',hell)}${difficultyButton('hard','入札履歴・妨害・覚醒を考慮する上級CPU',hell)}${difficultyButton('expert','相手の入札を予測し、終盤の勝敗まで読む最上位CPU',hell)}</div>`;
 const switchMode=choosing&&hellUnlocked()?btn(hell?'通常モード':'HELLモード',hell?'modal:new':'modal:hell','small mode-switch'):'';
-let content=body??({new:difficultyList,hell:difficultyList,catalog,goals,sets,history:()=>historyTable(data.game?.history||[]),rules,settings,rewards:rewardGallery,audit,records}[n]||(()=>''))();if(modal.hidden)lastFocus=document.activeElement;modal.innerHTML=`<div class="modalback" data-action="backdrop"><section class="modal stack${hell?' hell':''}${n==='art'?' art-view':''}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle">${heading||titles[n]||'確認'}</h2>${switchMode}${btn('閉じる','close','small')}</div>${content}</section></div>`;modal.hidden=false;document.body.style.overflow='hidden';modal.querySelector('button')?.focus();}
+let content=body??({new:difficultyList,hell:difficultyList,catalog,goals,sets,history:()=>historyTable(data.game?.history||[]),rules,hellRules,settings,rewards:rewardGallery,audit,records}[n]||(()=>''))();if(modal.hidden)lastFocus=document.activeElement;modal.innerHTML=`<div class="modalback" data-action="backdrop"><section class="modal stack${hell||n==='hellRules'?' hell':''}${n==='art'?' art-view':''}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle">${heading||titles[n]||'確認'}</h2>${switchMode}${btn('閉じる','close','small')}</div>${content}</section></div>`;modal.hidden=false;document.body.style.overflow='hidden';modal.querySelector('button')?.focus();}
 function close(){modal.hidden=true;modal.innerHTML='';modalName='';document.body.style.overflow='';lastFocus?.focus?.();}
 function updateBid(v){let s=data.game;if(s?.phase!=='bid')return;selected=Math.max(0,Math.min(s.p[0].cash,Math.floor(Number(v)||0)));let input=$('bid');if(input)input.value=selected;let prev=$('preview');if(prev)prev.innerHTML=preview(s,selected);document.querySelectorAll('.quick button').forEach(x=>x.classList.toggle('selected',Number(x.dataset.action.split(':')[1])===selected));}
 let audio;function syncMusic(){window.MarketMusic?.set(screen==='home'||!data.game||data.game.phase==='end'?'home':'battle',data.settings.bgm,data.settings.bgmVolume/100);}function unlockMusic(){if(!data.settings.bgm)return;try{audio ||= new (window.AudioContext||window.webkitAudioContext)();window.MarketMusic?.unlock(audio);}catch(e){}}document.addEventListener('pointerdown',unlockMusic,{passive:true});document.addEventListener('touchend',unlockMusic,{passive:true});document.addEventListener('keydown',unlockMusic);document.addEventListener('click',unlockMusic);function sound(r){if(!data.settings.sound)return;try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume();let now=audio.currentTime,notes=r.w===0?(r.aw||r.delta[0]>=4?[523.25,659.25,783.99]:[523.25,659.25]):[392,329.63];notes.forEach((f,i)=>{let o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,now+i*.09);g.gain.exponentialRampToValueAtTime(.08,now+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0001,now+i*.09+.23);o.connect(g);g.connect(audio.destination);o.start(now+i*.09);o.stop(now+i*.09+.24);});}catch(e){}}

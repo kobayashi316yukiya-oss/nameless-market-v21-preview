@@ -1,4 +1,4 @@
-const CACHE='nameless-market-v21-trial-23',ASSETS=[
+const CACHE='nameless-market-v21-trial-24',ASSETS=[
   './art/rewards/easy-art.webp','./art/rewards/easy-mat.webp',
   './art/rewards/normal-art.webp','./art/rewards/normal-mat.webp',
   './art/rewards/hard-art.webp','./art/rewards/hard-mat.webp',
