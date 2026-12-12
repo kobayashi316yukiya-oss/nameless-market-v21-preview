@@ -1,4 +1,4 @@
-const CACHE='nameless-market-v21-trial-32',ASSETS=[
+const CACHE='nameless-market-v21-trial-33',ASSETS=[
   './audio/auction-awards.wav',
   './art/item-18.png','./art/item-19.png','./art/item-20.png',
   './art/item-21.png','./art/item-22.png','./art/item-23.png',
