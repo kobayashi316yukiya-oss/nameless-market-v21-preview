@@ -212,6 +212,17 @@ body[data-mat]::before{content:"";position:fixed;inset:0;z-index:-1;background:v
 [data-mat] .nav button{color:inherit}
 [data-mat] .nav button:hover{color:var(--ink)}
 
+.modalback.expert-victory{align-items:center;padding:12px}
+.expert-victory .modal{width:min(100%,440px);border-radius:18px;padding:14px;max-height:90dvh}
+.expert-victory .modalhead{margin:0}
+.expert-victory h2{font-size:clamp(14px,4vw,18px);letter-spacing:.04em}
+.victory-banner,.victory-guide{text-align:center;padding:14px 8px;border-radius:12px}
+.victory-banner{background:radial-gradient(ellipse at 50% 30%,#794f43,#352138 56%,#1b132a);color:#fff4df;border:3px double #d9a954}
+.victory-banner img{display:block;height:clamp(84px,18dvh,160px);margin:0 auto 8px}
+.victory-banner h3{font-size:clamp(18px,5vw,23px);color:#ffdc8a}
+.victory-banner p,.victory-guide p{margin:6px auto 0;font-size:14px;line-height:1.65;max-width:24em}
+.victory-guide{border:1px solid var(--line)}
+.victory-guide strong{display:block;margin-top:8px;color:var(--accent);font-size:14px}
 </style></head><body data-theme="a"><div id="app"></div><div id="modal" hidden></div><noscript>JavaScriptを有効にしてください。</noscript><script src="./bgm.js"></script><script>/* Ver.2.1: independent rules and AI. No external calls. */
 (function(root){
 const itemIcon=id=>`<img class="market-icon" src="./art/item-${id}.png" alt="">`;
@@ -1255,7 +1266,7 @@ function difficultyButton(level, description, hell=false){
 }
 function showModal(n,body=null,heading=null){if(n==='hell'&&!hellUnlocked())n='new';modalName=n;const hell=n==='hell';const choosing=hell||n==='new';const titles={new:'新しい対戦',hell:'HELLモード',catalog:'商品図鑑',goals:'秘密の目的一覧',sets:'セット・得点',history:'入札履歴',rules:'遊び方',hellRules:'HELLステージのルール',settings:'設定',rewards:'攻略報酬',audit:'公平性の検証',records:'対戦履歴・戦績',confirm:'入札確認',detail:'商品詳細'};const difficultyList=()=>`<p>${hell?'挑戦するHELLステージを選択してください。全ステージで最高難度CPUと対戦します。':'難易度を選択してください。'+(data.game&&data.game.phase!=='end'?'進行中の対戦は置き換わります。':'')}</p>${hell?btn('ステージ別のルールを見る','modal:hellRules'):''}<div class="stack" style="margin-top:12px">${difficultyButton('easy','少額を入札する見習いCPU',hell)}${difficultyButton('normal','商品価値・残金を考慮する標準CPU',hell)}${difficultyButton('hard','入札履歴・妨害・覚醒を考慮する上級CPU',hell)}${difficultyButton('expert','相手の入札を予測し、終盤の勝敗まで読む最上位CPU',hell)}</div>`;
 const switchMode=choosing&&hellUnlocked()?btn(hell?'通常モード':'HELLモード',hell?'modal:new':'modal:hell','small mode-switch'):'';
-let content=body??({new:difficultyList,hell:difficultyList,catalog,goals,sets,history:()=>historyTable(data.game?.history||[]),rules,hellRules,settings,rewards:rewardGallery,audit,records}[n]||(()=>''))();if(modal.hidden)lastFocus=document.activeElement;modal.innerHTML=`<div class="modalback" data-action="backdrop"><section class="modal stack${hell||n==='hellRules'?' hell':''}${n==='art'?' art-view':''}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle">${heading||titles[n]||'確認'}</h2>${switchMode}${n==='archiveReview'?btn('履歴に戻る','reviewBack','small'):''}${btn('閉じる','close','small')}</div>${content}</section></div>`;modal.hidden=false;document.body.style.overflow='hidden';modal.querySelector('button')?.focus();}
+let content=body??({new:difficultyList,hell:difficultyList,catalog,goals,sets,history:()=>historyTable(data.game?.history||[]),rules,hellRules,settings,rewards:rewardGallery,audit,records}[n]||(()=>''))();if(modal.hidden)lastFocus=document.activeElement;modal.innerHTML=`<div class="modalback${n==='expertVictory'?' expert-victory':''}" data-action="backdrop"><section class="modal stack${hell||n==='hellRules'?' hell':''}${n==='art'?' art-view':''}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle">${heading||titles[n]||'確認'}</h2>${switchMode}${n==='archiveReview'?btn('履歴に戻る','reviewBack','small'):''}${btn('閉じる','close','small')}</div>${content}</section></div>`;modal.hidden=false;document.body.style.overflow='hidden';modal.querySelector('button')?.focus();}
 function close(){modal.hidden=true;modal.innerHTML='';modalName='';archiveReview=null;document.body.style.overflow='';lastFocus?.focus?.();}
 function updateBid(v){let s=data.game;if(s?.phase!=='bid')return;selected=Math.max(0,Math.min(s.p[0].cash,Math.floor(Number(v)||0)));let input=$('bid');if(input)input.value=selected;let prev=$('preview');if(prev)prev.innerHTML=preview(s,selected);document.querySelectorAll('.quick button').forEach(x=>x.classList.toggle('selected',Number(x.dataset.action.split(':')[1])===selected));}
 let audio;
@@ -1405,7 +1416,31 @@ function showResultPresentation(s,r){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopResultPresentation();});
 window.addEventListener('pagehide',stopResultPresentation);
 
-function finishRecord(s){if(data.records.some(r=>r.id===s.id))return;let breakdown=s.p.map(M.score);data.records.push({id:s.id,date:new Date().toLocaleString('ja-JP'),difficulty:s.difficulty,hellStage:s.hellStage,hellVersion:s.hellVersion,scores:breakdown.map(x=>x.total),breakdown,goals:s.p.map(p=>p.goal),history:M.copy(s.history)});}
+function finishRecord(s){
+  if(data.records.some(r=>r.id===s.id))return false;
+  const breakdown=s.p.map(M.score),scores=breakdown.map(x=>x.total);
+  const firstExpertWin=!s.hellStage && s.difficulty==='expert' && scores[0]>scores[1] && !hasCleared('expert');
+  data.records.push({id:s.id,date:new Date().toLocaleString('ja-JP'),difficulty:s.difficulty,hellStage:s.hellStage,hellVersion:s.hellVersion,scores,breakdown,goals:s.p.map(p=>p.goal),history:M.copy(s.history)});
+  return firstExpertWin;
+}
+function showExpertVictory(){
+  const remaining=Object.keys(merchants).filter(level=>!hasCleared(level));
+  const guide=remaining.length
+    ? `<b>HELLモードへの挑戦</b>
+       <p>通常モードの全4難易度をCOMPLETEすると、HELLモードが解放されます。</p>
+       <strong>残りは${remaining.join('・').toUpperCase()}</strong>`
+    : `<b>HELLモード解放！</b>
+       <p>通常モードの全4難易度をCOMPLETE！</p>
+       <p>ホームの「新しく対戦する」から「HELLモード」を選んで、4つの特別なステージに挑戦できます。</p>`;
+  showModal('expertVictory',`
+    <div class="victory-banner">
+      <img src="./art/expert-stand.png" alt="">
+      <h3>初勝利おめでとう！</h3>
+      <p>竜族の商人との駆け引きを制し、<br>最高難度のEXPERTに勝利しました。</p>
+    </div>
+    <div class="victory-guide">${guide}</div>
+    ${btn('対戦結果を見る','close','primary')}`,'EXPERT COMPLETE');
+}
 function returnHome(advanceTitle=false){
   stopResultPresentation();
   close();
@@ -1425,7 +1460,21 @@ function action(a){let [cmd,arg]=a.split(':'),s=data.game;if(cmd==='modal'){show
   if(cmd==='reviewBack'){backToRecords();return;}
   if(cmd==='reviewRound'){selectReviewRound(Number(arg));return;}
   if(cmd==='reviewTrial'){runReviewTrial();return;}
-  if(cmd==='close'){close();return;}if(cmd==='title'){selectHomeTitle(true);render();root.querySelector('[data-action=title]').focus({preventScroll:true});return;}if(cmd==='home'){returnHome(true);return;}if(cmd==='resume'){screen='game';selected=0;render();return;}if(cmd==='start'||cmd==='hellStart'){if(cmd==='hellStart'&&(!hellUnlocked()||!Object.hasOwn(hellStages,arg)))return;if(s&&s.phase!=='end'&&!confirm('進行中の対戦を終了して新しい対戦を始めますか？'))return;data.game=cmd==='hellStart'?M.createHell(arg):M.create(arg);M.commitMarket(data.game);save();screen='game';selected=0;close();render();window.scrollTo(0,0);return;}if(cmd==='goal'){M.selectGoal(s,Number(arg));M.prepare(s);save();selected=0;render();window.scrollTo(0,0);return;}if(cmd==='detail'){showModal('detail',detail(Number(arg)));return;}if(cmd==='tab'){tab=Number(arg);showModal('catalog');return;}if(cmd==='theme'){stopResultPresentation();data.settings.theme=arg;document.body.dataset.theme=arg;save();render();showModal('settings');return;}if(cmd==='bid'){updateBid(Number(arg));return;}if(cmd==='inc'||cmd==='dec'){updateBid(selected+(cmd==='inc'?1:-1));return;}if(cmd==='confirm'){showModal('confirm',`<p>この入札は確定後に取り消せません。</p><h2>${selected===0?'見送る':selected+'枚で入札する'}</h2><p class="muted">CPUの入札は確定済みです。</p>${btn('確定して結果を見る','submit','primary')}${btn('戻る','close')}`);return;}if(cmd==='submit'){if(s.phase!=='bid')return;const r=M.submit(s,selected);save();close();render();showResultPresentation(s,r);window.scrollTo(0,0);return;}if(cmd==='next'){if(s.phase!=='result')return;stopResultPresentation();M.advance(s);if(s.phase==='end')finishRecord(s);else M.prepare(s);selected=0;save();render();window.scrollTo(0,0);return;}if(cmd==='export'){let url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='nameless-market-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);return;}if(cmd==='import'){$('importfile').click();return;}}
+  if(cmd==='close'){close();return;}if(cmd==='title'){selectHomeTitle(true);render();root.querySelector('[data-action=title]').focus({preventScroll:true});return;}if(cmd==='home'){returnHome(true);return;}if(cmd==='resume'){screen='game';selected=0;render();return;}if(cmd==='start'||cmd==='hellStart'){if(cmd==='hellStart'&&(!hellUnlocked()||!Object.hasOwn(hellStages,arg)))return;if(s&&s.phase!=='end'&&!confirm('進行中の対戦を終了して新しい対戦を始めますか？'))return;data.game=cmd==='hellStart'?M.createHell(arg):M.create(arg);M.commitMarket(data.game);save();screen='game';selected=0;close();render();window.scrollTo(0,0);return;}if(cmd==='goal'){M.selectGoal(s,Number(arg));M.prepare(s);save();selected=0;render();window.scrollTo(0,0);return;}if(cmd==='detail'){showModal('detail',detail(Number(arg)));return;}if(cmd==='tab'){tab=Number(arg);showModal('catalog');return;}if(cmd==='theme'){stopResultPresentation();data.settings.theme=arg;document.body.dataset.theme=arg;save();render();showModal('settings');return;}if(cmd==='bid'){updateBid(Number(arg));return;}if(cmd==='inc'||cmd==='dec'){updateBid(selected+(cmd==='inc'?1:-1));return;}if(cmd==='confirm'){showModal('confirm',`<p>この入札は確定後に取り消せません。</p><h2>${selected===0?'見送る':selected+'枚で入札する'}</h2><p class="muted">CPUの入札は確定済みです。</p>${btn('確定して結果を見る','submit','primary')}${btn('戻る','close')}`);return;}if(cmd==='submit'){if(s.phase!=='bid')return;const r=M.submit(s,selected);save();close();render();showResultPresentation(s,r);window.scrollTo(0,0);return;}
+  if(cmd==='next'){
+    if(s.phase!=='result')return;
+    stopResultPresentation();
+    M.advance(s);
+    const firstExpertWin=s.phase==='end' && finishRecord(s);
+    if(s.phase!=='end')M.prepare(s);
+    selected=0;
+    save();
+    render();
+    window.scrollTo(0,0);
+    if(firstExpertWin)showExpertVictory();
+    return;
+  }
+  if(cmd==='export'){let url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='nameless-market-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);return;}if(cmd==='import'){$('importfile').click();return;}}
 document.addEventListener('click',e=>{let el=e.target.closest('[data-action]');if(!el)return;let a=el.dataset.action;if(a==='backdrop'){if(e.target===el)close();return;}try{action(a);}catch(err){alert(err.message);}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close();if(e.key==='Tab'&&!modal.hidden){let f=[...modal.querySelectorAll('button,input:not([hidden]),summary,[tabindex="0"]')].filter(x=>!x.disabled);if(f.length&&e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus();}else if(f.length&&!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus();}}});document.addEventListener('change',async e=>{if(e.target.id==='bid')updateBid(e.target.value);if(['sound','effects','bgm'].includes(e.target.id)){data.settings[e.target.id]=e.target.checked;save();if(e.target.id==='bgm'){syncMusic();if(data.settings.bgm)unlockMusic();}
   if(e.target.id==='sound'){if(data.settings.sound)unlockMusic();else stopResultSound();}
   if(e.target.id==='effects'&&!data.settings.effects)finishAwardAnimation();
