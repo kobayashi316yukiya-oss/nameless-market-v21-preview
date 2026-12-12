@@ -1,4 +1,4 @@
-/* Original score for The Nameless Market. No external audio or network. */
+/* Original scores for Battle Market. The HELL recording is bundled for offline play. */
 (function(root){
 "use strict";
 const REST=-1;
@@ -26,6 +26,8 @@ const scores={
 };
 let ctx=null,bus=null,active=null,desired=null,volume=0.35,handle=null,step=0,nextAt=0;
 const voices=new Set();
+let hellBuffer=null,hellLoad=null,hellSource=null;
+const HELL_TRACK='./audio/hell-battle.mp3';
 function frequency(m){return 440*Math.pow(2,(m-69)/12);}
 function voice(m,t,d,level,type,attack,release){
  if(m===REST)return;
@@ -97,8 +99,38 @@ function schedule(s,i,t){
   if(climax&&pos===0&&m!==REST)strings(m-12,t,beat*.42,.025);
  }
 }
+function playHell(context){
+ if(!hellBuffer){
+  if(!hellLoad){
+   const load=fetch(HELL_TRACK)
+    .then(response=>{
+     if(!response.ok)throw Error('HELL BGM could not be loaded');
+     return response.arrayBuffer();
+    })
+    .then(bytes=>context.decodeAudioData(bytes))
+    .then(buffer=>{
+     if(ctx!==context)return;
+     hellBuffer=buffer;
+     playHell(context);
+    })
+    .catch(()=>{})
+    .finally(()=>{if(hellLoad===load)hellLoad=null;});
+   hellLoad=load;
+  }
+  return;
+ }
+ if(active!=='hell'||document.hidden||context.state!=='running'||hellSource)return;
+ const source=context.createBufferSource();
+ source.buffer=hellBuffer;
+ source.loop=true;
+ source.connect(bus);
+ source.onended=()=>source.disconnect();
+ source.start();
+ hellSource=source;
+}
 function stop(){
  if(handle!==null)clearInterval(handle);handle=null;active=null;
+ if(hellSource){hellSource.stop();hellSource=null;}
  for(const o of voices){try{o.stop();}catch(e){}}voices.clear();
 }
 function tick(){
@@ -111,16 +143,24 @@ function sync(){
  if(!ctx||ctx.state!=="running"||!desired||document.hidden){stop();return;}
  if(!bus){bus=ctx.createGain();bus.gain.value=volume;bus.connect(ctx.destination);}
  bus.gain.setTargetAtTime(volume,ctx.currentTime,.04);
- if(active===desired&&handle!==null)return;
- stop();active=desired;step=0;nextAt=ctx.currentTime+.045;tick();handle=setInterval(tick,65);
+ if(active!==desired){
+  stop();
+  active=desired;
+ }
+ if(active==='hell'){
+  if(!hellSource&&!hellLoad)playHell(ctx);
+  return;
+ }
+ if(handle!==null)return;
+ step=0;nextAt=ctx.currentTime+.045;tick();handle=setInterval(tick,65);
 }
 function set(track,enabled,v){
- desired=enabled&&scores[track]?track:null;
+ desired=enabled&&(track==='hell'||Object.hasOwn(scores,track))?track:null;
  volume=Math.max(0,Math.min(1,Number.isFinite(v)?v:0.35));sync();
 }
 function unlock(context){
  if(!context)return;
- if(ctx&&ctx!==context){stop();if(bus)bus.disconnect();bus=null;}
+ if(ctx&&ctx!==context){stop();if(bus)bus.disconnect();bus=null;hellBuffer=null;hellLoad=null;}
  ctx=context;
  if(ctx.state==="running"){sync();return;}
  try{const p=ctx.resume();if(p&&p.then)p.then(sync).catch(()=>{});}catch(e){}
