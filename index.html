@@ -232,31 +232,35 @@ function goalok(p,g=p.goal) {
 function effects(p){let [a,b,c]=counts(p);return [['封印された財宝',has(p,0)&&has(p,6)?4:0],['冒険者の道標',has(p,1)&&has(p,12)?2:0],['呪われた偶像',has(p,4)&&a>=3?3:0],['深紅の宝石',has(p,8)&&b>=2?2:0],['銀の聖杯',has(p,10)&&c>=1?1:0],['漆黒の真珠',has(p,11)&&b===1?2:0],['鑑定書',has(p,13)&&(has(p,5)||has(p,7))?2:0],['禁断の魔導書',has(p,15)&&c>=2?2:0]];}
 const hellStages={
   easy:{name:'王家の御用達',category:'財宝',required:[7,10,18],
-    rule:'宝冠と聖杯が王家の注文品。1品で公開＋1点、両方で合計＋3点。王家の宝飾箱と注文品を持てば終了時にさらに＋1点。'},
+    legacyRule:'宝冠と聖杯が王家の注文品。1品で公開＋1点、両方で合計＋3点。王家の宝飾箱と注文品を持てば終了時にさらに＋1点。',
+    rule:'宝冠と聖杯が注文品。1品で公開＋1点、両方で合計＋3点。宝飾箱があれば終了時に注文品1品につき＋2点。'},
   normal:{name:'失われた探検路',category:'遺物',required:[19],
-    rule:'文書を落札するたびに道標を1つ獲得。その後の遺物落札で道標を1つ使って探検成功。1回＋1点、最大2回。探検に成功し、道標石を持てば終了時＋1点。'},
+    legacyRule:'文書を落札するたびに道標を1つ獲得。その後の遺物落札で道標を1つ使って探検成功。1回＋1点、最大2回。探検に成功し、道標石を持てば終了時＋1点。',
+    rule:'文書で道標を獲得し、その後の遺物で道標を消費して探検。成功1回につき公開＋1点（最大2回）。道標石で道標を補充し、終了時に成功回数分を追加。'},
   hard:{name:'星図に消えた予言',category:'文書',required:[20],
-    rule:'自分の直前の落札が遺物なら「月」、財宝なら「太陽」の予言を文書の落札で解読。各予言は初回＋1点。予言を1種類以上解読し、欠けた星図を持てば終了時＋1点。'},
+    legacyRule:'自分の直前の落札が遺物なら「月」、財宝なら「太陽」の予言を文書の落札で解読。各予言は初回＋1点。予言を1種類以上解読し、欠けた星図を持てば終了時＋1点。',
+    rule:'自分の落札順で遺物→文書なら月、財宝→文書なら太陽を解読。各初回に公開＋1点。星図で未解読の予言を1つ補い、両方解読すれば星図で終了時＋2点。'},
   expert:{name:'竜の大天秤',category:'遺物・財宝・文書',required:[21,22,23],
-    rule:'落札前に自分が単独で最も少なく持つ分類を買うと、その分類の印を獲得。各印は初回＋1点。同じ分類の印と祭具がそろえば終了時に1組＋1点、最大2点。'}
+    legacyRule:'落札前に自分が単独で最も少なく持つ分類を買うと、その分類の印を獲得。各印は初回＋1点。同じ分類の印と祭具がそろえば終了時に1組＋1点、最大2点。',
+    rule:'単独で最も少ない分類を落札すると印を獲得。各初回に公開＋1点。祭具ごとの能力に加え、終了時に竜王の戴冠で祭具2種類なら＋1点、3種類なら合計＋3点。'}
 };
-function stageItem(name,cat,kind,effect){
+function stageItem(name,cat,kind,legacyEffect,effect){
   const id=C.length;
-  C.push({id,name,cat,kind,icon:itemIcon(id),effect,base:1});
+  C.push({id,name,cat,kind,icon:itemIcon(id),legacyEffect,effect,base:1});
 }
-stageItem('王家の宝飾箱',1,0,'注文品を1品以上持っていれば終了時＋1点。');
-stageItem('探検隊の道標石',0,2,'探検に1回以上成功していれば終了時＋1点。');
-stageItem('欠けた星図',2,0,'予言を1種類以上解読していれば終了時＋1点。');
-stageItem('竜骨の分銅',0,2,'遺物の印とそろえば終了時＋1点。祭具の加点は計2点まで。');
-stageItem('竜金の秤皿',1,1,'財宝の印とそろえば終了時＋1点。祭具の加点は計2点まで。');
-stageItem('竜印の勅書',2,0,'文書の印とそろえば終了時＋1点。祭具の加点は計2点まで。');
+stageItem('王家の宝飾箱',1,0,'注文品を1品以上持っていれば終了時＋1点。','終了時、王家の宝冠・銀の聖杯1品につき＋2点（最大＋4点）。');
+stageItem('探検隊の道標石',0,2,'探検に1回以上成功していれば終了時＋1点。','探検判定後に道標を1個獲得。終了時、探検成功1回につき＋1点（最大＋2点）。');
+stageItem('欠けた星図',2,0,'予言を1種類以上解読していれば終了時＋1点。','通常の解読後、未解読の予言を1つ解読。終了時、月と太陽がそろえば＋2点。');
+stageItem('竜骨の分銅',0,2,'遺物の印とそろえば終了時＋1点。祭具の加点は計2点まで。','遺物の印を獲得。落札前から遺物の印があれば、代わりに終了時＋2点。');
+stageItem('竜金の秤皿',1,1,'財宝の印とそろえば終了時＋1点。祭具の加点は計2点まで。','すぐにコイン2枚を獲得。終了時、財宝の印があれば＋1点。');
+stageItem('竜印の勅書',2,0,'文書の印とそろえば終了時＋1点。祭具の加点は計2点まで。','終了時、文書の印があれば＋2点。印が3種類そろうとさらに＋1点。');
 function stageProgress(p){
-  const owned=p.owned;
+  const owned=p.owned, enhanced=p.hellVersion===2;
   let points=0,final=0,status='';
   switch(p.hellStage){
     case 'easy':{
       const n=Number(owned.includes(7))+Number(owned.includes(10));
-      points=[0,1,3][n];final=Number(n>0&&owned.includes(18));
+      points=[0,1,3][n];final=owned.includes(18)?(enhanced?2*n:Number(n>0)):0;
       status='注文 '+n+'/2品 · 宝冠'+(owned.includes(7)?'✓':'—')+' 聖杯'+(owned.includes(10)?'✓':'—');break;
     }
     case 'normal':{
@@ -264,27 +268,49 @@ function stageProgress(p){
       for(const id of owned){
         if(C[id].cat===2)maps++;
         if(C[id].cat===0 && maps>0 && points<2){maps--;points++;}
+        // A stone can use a previous marker, then supplies one for the next relic.
+        if(enhanced && id===19)maps++;
       }
-      final=Number(points>0&&owned.includes(19));
+      final=owned.includes(19)?(enhanced?points:Number(points>0)):0;
       status='探検 '+points+'/2回・道標 '+maps+'個';break;
     }
     case 'hard':{
       const signs=new Set();
-      for(let i=1;i<owned.length;i++){
-        const prev=C[owned[i-1]].cat;
+      for(let i=0;i<owned.length;i++){
+        const prev=i?C[owned[i-1]].cat:2;
         if(C[owned[i]].cat===2 && prev<2)signs.add(prev);
+        if(enhanced && owned[i]===20 && signs.size<2)signs.add(signs.has(0)?1:0);
       }
-      points=signs.size;final=Number(points>0&&owned.includes(20));
+      points=signs.size;final=owned.includes(20)?(enhanced?2*Number(points===2):Number(points>0)):0;
       status='月 '+(signs.has(0)?'✓':'—')+' ／ 太陽 '+(signs.has(1)?'✓':'—');break;
     }
     case 'expert':{
       const n=[0,0,0],marks=new Set();
+      let duplicate=false;
       for(const id of owned){
         const c=C[id].cat;
+        if(enhanced && id===21){
+          duplicate=marks.has(0);
+          marks.add(0);
+        }
         if(n[c]<n[(c+1)%3] && n[c]<n[(c+2)%3])marks.add(c);
         n[c]++;
       }
-      points=marks.size;final=Math.min(2,[...marks].filter(c=>owned.includes(21+c)).length);
+      points=marks.size;
+      if(enhanced){
+        const relics=owned.filter(id=>id>=21).length;
+        const bonuses={
+          '竜骨の分銅で遺物の印が重複':duplicate?2:0,
+          '竜金の秤皿と財宝の印がそろう':owned.includes(22)&&marks.has(1)?1:0,
+          '竜印の勅書と文書の印がそろう':owned.includes(23)&&marks.has(2)?2:0,
+          '竜印の勅書と全分類の印がそろう':owned.includes(23)&&marks.size===3?1:0,
+          '竜王の戴冠（祭具の収集）':[0,0,1,3][relics]
+        };
+        final=Object.values(bonuses).reduce((a,b)=>a+b,0);
+        status='印 '+CAT.map((v,c)=>v+(marks.has(c)?'✓':'—')).join(' ')+'・祭具 '+relics+'/3';
+        return {points,final,status,bonuses};
+      }
+      final=Math.min(2,[...marks].filter(c=>owned.includes(21+c)).length);
       status='印 '+CAT.map((v,c)=>v+(marks.has(c)?'✓':'—')).join(' ');break;
     }
   }
@@ -293,7 +319,8 @@ function stageProgress(p){
 function createHell(level,rng=Math.random){
   const stage=hellStages[level],s=create('expert',rng);
   s.hellStage=level;
-  for(const p of s.p)p.hellStage=level;
+  s.hellVersion=2;
+  for(const p of s.p){p.hellStage=level;p.hellVersion=2;}
   for(let cat=0;cat<3;cat++){
     const required=stage.required.filter(id=>C[id].cat===cat);
     if(!required.length)continue;
@@ -311,10 +338,11 @@ function shuffle(arr,rng){arr=arr.slice();for(let i=arr.length-1;i>0;i--){let j=
 function create(difficulty='hard',rng=Math.random){let cols=CAT.map((_,i)=>shuffle(Array.from({length:6},(_,j)=>i*6+j),rng).slice(0,4)),goals=shuffle([0,1,2,3,4,5],rng),opts=[goals.slice(0,2),goals.slice(2,4)],aiGoal=opts[1].slice().sort((a,b)=>pref(b)-pref(a))[0];return {version:'2.1',id:Date.now()+'-'+Math.floor(rng()*1e9),difficulty,market:Array.from({length:12},(_,i)=>cols[i%3][Math.floor(i/3)]),opts,p:[player(),player(aiGoal)],priority:rng()<.5?0:1,turn:0,history:[],phase:'goal',pending:null,marketCommit:null};}
 function pref(g){return g===3||g===4?3:g===5?2:1;}
 function pay(p,b){return b===0?0:Math.max(1,b-p.discount);}
-function acquired(p,k,b,o,turn){let n=copy(p),paid=pay(n,b);n.cash-=paid;n.discount=0;n.owned.push(k);if(bonus(k,b,o))n.awake.push(k);if(k===2&&turn<9)n.mirror=Math.floor(turn/3);if(k===3)n.discount=2;if(k===9)n.cash+=2;if(k===14)n.contract=true;if(k===17&&turn<9)n.intro=2;return n;}
+function coinReward(p,k){return k===9 || (k===22 && p.hellVersion===2)?2:0;}
+function acquired(p,k,b,o,turn){let n=copy(p),paid=pay(n,b);n.cash-=paid;n.discount=0;n.owned.push(k);if(bonus(k,b,o))n.awake.push(k);if(k===2&&turn<9)n.mirror=Math.floor(turn/3);if(k===3)n.discount=2;n.cash+=coinReward(p,k);if(k===14)n.contract=true;if(k===17&&turn<9)n.intro=2;return n;}
 function resolve(s,a,b){if(s.turn>=12||s.phase!=='bid'||![a,b].every((v,i)=>Number.isInteger(v)&&v>=0&&v<=s.p[i].cash))throw Error('入札が不正です');let k=s.market[s.turn],bids=[a,b],pr=s.priority,w=winner(a,b,pr),old=s.p.map(score),paid=0,refund=[0,0],aw=false,discount=0;
 for(let i=0;i<2;i++){if(s.p[i].contract&&w!==i&&bids[i]>0){s.p[i].cash++;refund[i]++;}s.p[i].contract=false;}
-if(w>=0){let p=s.p[w];paid=pay(p,bids[w]);discount=bids[w]-paid;aw=!!bonus(k,bids[w],bids[1-w]);s.p[w]=acquired(p,k,bids[w],bids[1-w],s.turn);if(k===9)refund[w]+=2;if(a===b)s.priority=1-pr;}
+if(w>=0){let p=s.p[w];paid=pay(p,bids[w]);discount=bids[w]-paid;aw=!!bonus(k,bids[w],bids[1-w]);s.p[w]=acquired(p,k,bids[w],bids[1-w],s.turn);refund[w]+=coinReward(p,k);if(a===b)s.priority=1-pr;}
 let after=s.p.map(score);let rec={k,turn:s.turn,bids,w,paid,discount,refund,aw,priorityBefore:pr,priorityAfter:s.priority,delta:after.map((x,i)=>x.public-old[i].public),before:old,after,commit:s.pending?.hash||null,payload:s.pending?.payload||null};s.history.push(rec);s.pending=null;s.phase='result';return rec;}
 function advance(s){if(s.phase!=='result')throw Error('進行状態が不正');s.turn++;if(s.turn===12){s.phase='end';return;}if(s.turn%3===0){for(let p of s.p){p.cash+=4+p.intro;p.intro=0;p.mirror=-1;}}s.phase='bid';}
 function selectGoal(s,g){if(s.phase!=='goal'||!s.opts[0].includes(g))throw Error('目的が不正');s.p[0].goal=g;s.phase='bid';}
@@ -325,12 +353,12 @@ function est(p,k,turn,known,opponent=false){let [a,b,z]=counts(p),n=[a,b,z],c=C[
 if(k===0)v+=4*prob(6);if(k===6)v+=4*prob(0);if(k===1)v+=2*prob(12);if(k===12)v+=2*prob(1);if(k===5||k===7)v+=has(p,5)||has(p,7)?0:2*prob(13);if(k===13)v+=2*Math.min(1,prob(5)+prob(7));
 if(k===4)v+=a>=2?3:a===1?Math.min(2,rest*.30):Math.min(1,rest*.12);else if(c===0&&has(p,4))v+=a===2?3:a===1?Math.min(1.5,rest*.2):0;
 if(k===8)v+=b>=1?2:Math.min(1.5,rest*.2);else if(c===1&&has(p,8)&&b===1)v+=2;if(k===10)v+=z?1:Math.min(.7,rest*.1);if(c===2&&z===0&&has(p,10))v+=1;if(k===11)v+=b===0?Math.max(.4,2-rest*.18):0;else if(c===1&&has(p,11)&&b===1)v-=Math.max(.4,2-rest*.18);if(k===15)v+=z?2:Math.min(1.5,rest*.2);else if(c===2&&has(p,15)&&z===1)v+=2;
-if(k===16)v+=Math.min(2,p.cash/6);if(k===2&&turn<9)v+=.35;if(k===3&&rest)v+=.9;if(k===9)v+=1;if(k===14&&rest)v+=.35;if(k===17&&turn<9)v+=1;let before=Math.min(2,...n);n[c]++;let after=Math.min(2,...n);v+=3*(after-before);if(after===before&&n[c]<=2&&rest>0)v+=n[c]<=Math.min(a,b,z)+1?Math.min(1.3,rest*.14):.15;
+if(k===16)v+=Math.min(2,p.cash/6);if(k===2&&turn<9)v+=.35;if(k===3&&rest)v+=.9;v+=coinReward(p,k)/2;if(k===14&&rest)v+=.35;if(k===17&&turn<9)v+=1;let before=Math.min(2,...n);n[c]++;let after=Math.min(2,...n);v+=3*(after-before);if(after===before&&n[c]<=2&&rest>0)v+=n[c]<=Math.min(a,b,z)+1?Math.min(1.3,rest*.14):.15;
 if(!opponent){let g=p.goal,q=copy(p);q.owned.push(k);if(goalok(q)&&!goalok(p))v+=3;else if(rest&&g<5){let good=g===c||g===3&&(c===0||c===2)||g===4&&(c===0||c===1);if(good&&n[c]<=(g<3?3:2))v+=Math.min(.8,rest*.12);}}if(p.hellStage){
   const before=stageProgress(p), after=stageProgress({...p,owned:[...p.owned,k]});
   v+=after.points-before.points+after.final-before.final;
   if(rest && hellStages[p.hellStage].required.includes(k) && !after.final)v+=0.45;
-  if(rest && p.hellStage==='normal' && c===2 && before.points<2)v+=0.45;
+  if(rest && p.hellStage==='normal' && (c===2 || (k===19 && p.hellVersion===2)) && before.points<2)v+=0.45;
 }
 return Math.max(0,v);}
 // Forecast bids from public information, including what the rival has seen us bid.
@@ -430,7 +458,7 @@ for(let b=0;b<=cap;b++){let u=0;for(let z=0;z<=o.cash;z++){let win=b>z||(b===z&&
 // Standard SHA-256, synchronous; works on local files and HTTPS.
 function sha256(str){let bytes=new TextEncoder().encode(str),l=bytes.length,buf=new Uint8Array(Math.ceil((l+9)/64)*64);buf.set(bytes);buf[l]=128;let dv=new DataView(buf.buffer);dv.setUint32(buf.length-4,l*8);let K=[],H=[],n=2;while(K.length<64){let prime=true;for(let j=2;j*j<=n;j++)if(n%j===0){prime=false;break;}if(prime){if(H.length<8)H.push((Math.sqrt(n)%1*4294967296)>>>0);K.push((Math.cbrt(n)%1*4294967296)>>>0);}n++;}let ro=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<buf.length;off+=64){let w=new Uint32Array(64);for(let i=0;i<16;i++)w[i]=dv.getUint32(off+i*4);for(let i=16;i<64;i++){let a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(ro(a,7)^ro(a,18)^(a>>>3))+w[i-7]+(ro(b,17)^ro(b,19)^(b>>>10)))>>>0;}let [a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){let t1=(h+(ro(e,6)^ro(e,11)^ro(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((ro(a,2)^ro(a,13)^ro(a,22))+((a&b)^(a&c)^(b&c)))>>>0;[a,b,c,d,e,f,g,h]=[(t1+t2)>>>0,a,b,c,(d+t1)>>>0,e,f,g];}H=H.map((x,i)=>(x+[a,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,'0')).join('');}
 function salt(){let a=new Uint8Array(24);if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(a);else for(let i=0;i<a.length;i++)a[i]=Math.random()*256;return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');}
-function commitMarket(s){let payload=JSON.stringify({market:s.market,opts:s.opts,aiGoal:s.p[1].goal,initialPriority:s.priority,hellStage:s.hellStage})+':'+salt();s.marketCommit={payload,hash:sha256(payload)};}
+function commitMarket(s){let payload=JSON.stringify({market:s.market,opts:s.opts,aiGoal:s.p[1].goal,initialPriority:s.priority,hellStage:s.hellStage,hellVersion:s.hellVersion})+':'+salt();s.marketCommit={payload,hash:sha256(payload)};}
 function prepare(s) {
   if (s.phase !== 'bid' || s.pending) return;
   if (s.difficulty === 'expert' && (!s.expertMemory || typeof s.expertMemory !== 'object' || Array.isArray(s.expertMemory))) {
@@ -465,7 +493,7 @@ function prepareReviewReplay(record) {
     if (![0, 1].includes(history[0].priorityBefore)) return null;
 
     const state = {
-      market, p: goals.map(goal => ({...player(goal), hellStage})),
+      market, p: goals.map(goal => ({...player(goal), hellStage, hellVersion:record.hellVersion})),
       priority: history[0].priorityBefore, turn: 0, phase: 'bid', history: []
     };
     const turns = [];
@@ -536,7 +564,12 @@ function valueReasons(p, k, opponent = false) {
 
   const hellPoints = (after.stage || 0) - (before.stage || 0);
   const hellEndPoints = (after.stageEnd || 0) - (before.stageEnd || 0);
-  if (hellPoints || hellEndPoints) {
+  if (p.hellVersion===2 && p.hellStage==='expert') {
+    add(k===21?'竜骨の分銅で遺物の印を得る':CAT[C[k].cat]+'の印を得る',hellPoints);
+    const oldBonuses=stageProgress(playerBefore).bonuses;
+    const newBonuses=stageProgress(playerAfter).bonuses;
+    for(const [label,total] of Object.entries(newBonuses))add(label,total-oldBonuses[label],true);
+  } else if (hellPoints || hellEndPoints) {
     switch (p.hellStage) {
       case 'easy':
         add(after.stage === 3 ? '王家の注文品2品がそろう' : '王家の注文品を1品落札', hellPoints);
@@ -547,11 +580,13 @@ function valueReasons(p, k, opponent = false) {
         add('探検に成功し、探検隊の道標石を持つ', hellEndPoints, true);
         break;
       case 'hard':
-        if (hellPoints) {
+        if (p.hellVersion===2 && k===20) {
+          add(hellPoints===2?'通常解読と星図で月と太陽を解読':'星図で予言を1つ解読',hellPoints);
+        } else if (hellPoints) {
           const prev = C[p.owned.at(-1)].cat;
           add(`直前に落札した${CAT[prev]}により「${prev === 0 ? '月' : '太陽'}」を解読`, hellPoints);
         }
-        add('予言を解読し、欠けた星図を持つ', hellEndPoints, true);
+        add(p.hellVersion===2?'星図と月・太陽の解読がそろう':'予言を解読し、欠けた星図を持つ', hellEndPoints, true);
         break;
       case 'expert': {
         const cat = C[k].cat;
@@ -583,8 +618,9 @@ function normalizeSettings(){
 function save(){try{localStorage.setItem(key,JSON.stringify(data));storageErr='';}catch(e){storageErr='自動保存できません。設定からバックアップしてください。';}}
 function validData(d){try{if(!d||!Array.isArray(d.records)||!d.settings||!themes.some(t=>t[0]===d.settings.theme)||typeof d.settings.sound!=='boolean'||typeof d.settings.effects!=='boolean')return false;for(let r of d.records)if(!r||!Array.isArray(r.scores)||r.scores.length!==2||!r.scores.every(Number.isFinite)||!Array.isArray(r.history)||!Array.isArray(r.goals)||r.goals.some(g=>!G[g]))return false;let s=d.game;if(!s)return true;const stage=s.hellStage===undefined?null:M.hellStages[s.hellStage];
 if(s.hellStage!==undefined && (!Object.hasOwn(M.hellStages,s.hellStage)||s.difficulty!=='expert'))return false;
-if(s.p.some(p=>p.hellStage!==s.hellStage)||s.market.some(id=>id>=18&&!stage?.required.includes(id))||stage?.required.some(id=>!s.market.includes(id)))return false;
-if(s.version!=='2.1'||!['goal','bid','result','end'].includes(s.phase)||!Number.isInteger(s.turn)||s.turn<0||s.turn>12||!['easy','normal','hard','expert'].includes(s.difficulty)||![0,1].includes(s.priority)||!Array.isArray(s.market)||s.market.length!==12||new Set(s.market).size!==12||s.market.some((k,i)=>!C[k]||C[k].cat!==i%3)||!Array.isArray(s.opts)||s.opts.length!==2||s.opts.some(x=>!Array.isArray(x)||x.length!==2||x.some(g=>!G[g]))||new Set(s.opts.flat()).size!==4||!Array.isArray(s.p)||s.p.length!==2||!Array.isArray(s.history)||s.history.length!==(s.phase==='result'?s.turn+1:s.turn))return false;if(s.phase==='end'&&s.turn!==12||s.phase!=='end'&&s.turn===12)return false;for(let [i,p] of s.p.entries()){if(!Number.isInteger(p.cash)||p.cash<0||p.cash>60||!Array.isArray(p.owned)||p.owned.some(k=>!s.market.includes(k))||new Set(p.owned).size!==p.owned.length||!Array.isArray(p.awake)||p.awake.some(k=>!p.owned.includes(k))||new Set(p.awake).size!==p.awake.length||!(p.goal===null&&i===0&&s.phase==='goal'||s.opts[i].includes(p.goal))||![0,2].includes(p.discount)||![0,2].includes(p.intro)||typeof p.contract!=='boolean'||![-1,0,1,2].includes(p.mirror))return false;}if(!s.marketCommit||M.sha256(s.marketCommit.payload)!==s.marketCommit.hash)return false;let payload=JSON.parse(s.marketCommit.payload.slice(0,s.marketCommit.payload.lastIndexOf(':')));if(JSON.stringify(payload.market)!==JSON.stringify(s.market)||JSON.stringify(payload.opts)!==JSON.stringify(s.opts)||payload.hellStage!==s.hellStage||payload.aiGoal!==s.p[1].goal)return false;for(let [i,r] of s.history.entries())if(r.k!==s.market[i]||r.turn!==i||!Array.isArray(r.bids)||r.bids.length!==2||r.bids.some(b=>!Number.isInteger(b)||b<0)||![-1,0,1].includes(r.w)||!r.payload||M.sha256(r.payload)!==r.commit||Number(r.payload.split(':')[2])!==r.bids[1])return false;if(s.phase==='bid'&&(!s.pending||M.sha256(s.pending.payload)!==s.pending.hash||Number(s.pending.payload.split(':')[2])!==s.pending.bid||s.pending.bid<0||s.pending.bid>s.p[1].cash))return false;return true;}catch(e){return false;}}
+if(s.hellVersion!==undefined && (!stage || s.hellVersion!==2))return false;
+if(s.p.some(p=>p.hellStage!==s.hellStage||p.hellVersion!==s.hellVersion)||s.market.some(id=>id>=18&&!stage?.required.includes(id))||stage?.required.some(id=>!s.market.includes(id)))return false;
+if(s.version!=='2.1'||!['goal','bid','result','end'].includes(s.phase)||!Number.isInteger(s.turn)||s.turn<0||s.turn>12||!['easy','normal','hard','expert'].includes(s.difficulty)||![0,1].includes(s.priority)||!Array.isArray(s.market)||s.market.length!==12||new Set(s.market).size!==12||s.market.some((k,i)=>!C[k]||C[k].cat!==i%3)||!Array.isArray(s.opts)||s.opts.length!==2||s.opts.some(x=>!Array.isArray(x)||x.length!==2||x.some(g=>!G[g]))||new Set(s.opts.flat()).size!==4||!Array.isArray(s.p)||s.p.length!==2||!Array.isArray(s.history)||s.history.length!==(s.phase==='result'?s.turn+1:s.turn))return false;if(s.phase==='end'&&s.turn!==12||s.phase!=='end'&&s.turn===12)return false;for(let [i,p] of s.p.entries()){if(!Number.isInteger(p.cash)||p.cash<0||p.cash>60||!Array.isArray(p.owned)||p.owned.some(k=>!s.market.includes(k))||new Set(p.owned).size!==p.owned.length||!Array.isArray(p.awake)||p.awake.some(k=>!p.owned.includes(k))||new Set(p.awake).size!==p.awake.length||!(p.goal===null&&i===0&&s.phase==='goal'||s.opts[i].includes(p.goal))||![0,2].includes(p.discount)||![0,2].includes(p.intro)||typeof p.contract!=='boolean'||![-1,0,1,2].includes(p.mirror))return false;}if(!s.marketCommit||M.sha256(s.marketCommit.payload)!==s.marketCommit.hash)return false;let payload=JSON.parse(s.marketCommit.payload.slice(0,s.marketCommit.payload.lastIndexOf(':')));if(JSON.stringify(payload.market)!==JSON.stringify(s.market)||JSON.stringify(payload.opts)!==JSON.stringify(s.opts)||payload.hellStage!==s.hellStage||payload.hellVersion!==s.hellVersion||payload.aiGoal!==s.p[1].goal)return false;for(let [i,r] of s.history.entries())if(r.k!==s.market[i]||r.turn!==i||!Array.isArray(r.bids)||r.bids.length!==2||r.bids.some(b=>!Number.isInteger(b)||b<0)||![-1,0,1].includes(r.w)||!r.payload||M.sha256(r.payload)!==r.commit||Number(r.payload.split(':')[2])!==r.bids[1])return false;if(s.phase==='bid'&&(!s.pending||M.sha256(s.pending.payload)!==s.pending.hash||Number(s.pending.payload.split(':')[2])!==s.pending.bid||s.pending.bid<0||s.pending.bid>s.p[1].cash))return false;return true;}catch(e){return false;}}
 const goalArt=i=>`<img class="market-icon" src="./art/goal-${i}.png" alt="">`;
 const merchants={easy:'猫耳の見習い商人',normal:'犬の旅商人',hard:'星読みの鑑定士',expert:'竜族の商人'};
 function hellPortrait(level, pose){
@@ -629,10 +665,13 @@ function homeTitle(){
   return `<h1 class="home-title"><button type="button" data-action="title" aria-label="バトルマーケット・${titleScenes[scene]}。次のタイトル画像を表示"><img src="./art/titles/${scene}.webp" alt="バトルマーケット・${titleScenes[scene]}" width="1200" height="900"></button></h1>`;
 }
 function home(){let r=data.records,n=r.length,w=r.filter(x=>x.scores[0]>x.scores[1]).length;return `<main class="home stack">${homeTitle()}${btn('新しく対戦する','modal:new','primary')}${data.game&&data.game.phase!=='end'?btn('対戦を再開する','resume'):''}${btn('遊び方','modal:rules')}${btn('対戦履歴・戦績','modal:records')}${btn('商品・目的図鑑','modal:catalog')}${btn('設定・バックアップ','modal:settings')}<div class="panel homeStats"><div><small>対戦数</small><b>${n}</b></div><div><small>勝率</small><b>${n?(w/n*100).toFixed(0)+'%':'—'}</b></div><div><small>最高得点</small><b>${n?Math.max(...r.map(x=>x.scores[0])):'—'}</b></div></div><p class="footnote">追加費用・ログイン不要。対戦と保存はこの端末内で完結します。本番公開前の試験版です。</p>${storageErr?`<div class="error">${esc(storageErr)}</div>`:''}</main>`;}
+function itemDescription(item,s){
+  return item.legacyEffect && s?.hellVersion!==2 ? item.legacyEffect : item.effect;
+}
 function stageOverview(s){
   if(!s?.hellStage)return '';
   const stage=hellStages[s.hellStage];
-  return `<section class="panel stack"><strong>HELL · ${stage.name}</strong><p>${stage.rule}</p><small>必ず出品　${stage.required.map(id=>C[id].name).join('・')}</small>${btn('ステージの詳しいルール','modal:rules')}</section>`;
+  return `<section class="panel stack"><strong>HELL · ${stage.name}</strong><p>${s.hellVersion===2?stage.rule:stage.legacyRule}</p><small>必ず出品　${stage.required.map(id=>C[id].name).join('・')}</small>${btn('ステージの詳しいルール','modal:rules')}</section>`;
 }
 function goalScreen(s){return `<main class="home stack"><div class="hero"><div class="crest">◎</div><h1>秘密の目的を選択</h1><p class="muted">達成すれば終了時に＋3点。相手には非公開。</p></div>${stageOverview(s)}${s.opts[0].map(g=>btn(`${goalArt(g)}<span><b>${G[g][0]}</b><small>${G[g][1]}</small></span><strong>＋3点</strong>`,'goal:'+g,'goalbutton')).join('')}${btn('全目的を確認','modal:goals')}${btn('商品図鑑','modal:catalog')}${btn('ホームへ','home')}</main>`;}
 function setrow(p){let cnt=M.counts(p);return `<div class="setsmini"><span>収集 ${Math.min(2,...cnt)}/2組</span>${[1,2].map(n=>`<span class="setdot" title="${n}組目">${cnt.map((c,i)=>`<span class="dot cat${i} ${c<n?'missing':''}">${['遺','財','文'][i]}${c>=n?'✓':''}</span>`).join('')}</span>`).join('')}<small>＋${Math.min(2,...cnt)*3}点</small></div>`;}
@@ -678,7 +717,7 @@ function bidStatus(s){
   </div>`;
 }
 function bidDock(s){return `<footer class="dock"><div class="dockinner">${bidStatus(s)}<div id="preview" class="tiny muted">${preview(s,selected)}</div><div class="bidline">${btn('−','dec') }<label class="bidamount">入札 <input id="bid" type="number" inputmode="numeric" min="0" max="${s.p[0].cash}" value="${selected}" aria-label="入札額"> 枚</label>${btn('＋','inc')}${btn('入札確定','confirm','primary')}</div><div class="quick" aria-label="入札額候補">${[...new Set([0,1,3,5,7,s.p[0].cash].filter(x=>x<=s.p[0].cash))].map(n=>btn(n,'bid:'+n,n===selected?'selected':'')).join('')}</div>${nav()}</div></footer>`;}
-function gameScreen(s){let k=s.market[s.turn],c=C[k];if(s.phase==='result')return resultScreen(s);return `<main class="shell stack bid-screen"><div class="row between"><small>ROUND ${Math.floor(s.turn/3)+1} / 4</small><small>競り ${s.turn+1} / 12</small></div><div class="progress">${Array.from({length:12},(_,i)=>`<span class="${i<s.turn?'done':i===s.turn?'now':''}"></span>`).join('')}</div>${s.hellStage?`<small>HELL · ${hellStages[s.hellStage].name}</small>`:''}<section class="panel auction cat${c.cat}"><div class="itemhero"><div class="itemart">${c.icon}</div><div class="grow"><span class="tag catTag">${CAT[c.cat]} · ${c.base}点</span><h2>${c.name}</h2><p class="muted">${c.effect}</p><p class="awakening"><b>✦ ${K[c.kind]}覚醒</b> ${KT[c.kind]} <strong>＋1点</strong></p></div></div>${auctionValues(s,k)}<p class="footnote">公開得点の増減（覚醒・終了時加点を除く）。相手の獲得を防ぐ効果も含めた得点差：${fmt(M.marginal(s.p[0],k).public+M.marginal(s.p[1],k).public)}点分。</p></section>${offers(s)}${playerPanel(s,1)}${playerPanel(s,0)}${s.p[0].mirror===Math.floor(s.turn/3)&&s.turn<9?`<div class="panel"><h3>🪞 次ラウンドの先行情報（自分のみ）</h3><small>${s.market.slice((Math.floor(s.turn/3)+1)*3,(Math.floor(s.turn/3)+2)*3).map(k=>C[k].name).join(' ／ ')}</small></div>`:''}<div class="row between"><small>🔒 CPUの入札確定済み</small>${btn('検証情報','modal:audit','small')}</div>${storageErr?`<div class="error">${esc(storageErr)}</div>`:''}</main>${bidDock(s)}`;}
+function gameScreen(s){let k=s.market[s.turn],c=C[k];if(s.phase==='result')return resultScreen(s);return `<main class="shell stack bid-screen"><div class="row between"><small>ROUND ${Math.floor(s.turn/3)+1} / 4</small><small>競り ${s.turn+1} / 12</small></div><div class="progress">${Array.from({length:12},(_,i)=>`<span class="${i<s.turn?'done':i===s.turn?'now':''}"></span>`).join('')}</div>${s.hellStage?`<small>HELL · ${hellStages[s.hellStage].name}</small>`:''}<section class="panel auction cat${c.cat}"><div class="itemhero"><div class="itemart">${c.icon}</div><div class="grow"><span class="tag catTag">${CAT[c.cat]} · ${c.base}点</span><h2>${c.name}</h2><p class="muted">${itemDescription(c,s)}</p><p class="awakening"><b>✦ ${K[c.kind]}覚醒</b> ${KT[c.kind]} <strong>＋1点</strong></p></div></div>${auctionValues(s,k)}<p class="footnote">公開得点の増減（覚醒・終了時加点を除く）。相手の獲得を防ぐ効果も含めた得点差：${fmt(M.marginal(s.p[0],k).public+M.marginal(s.p[1],k).public)}点分。</p></section>${offers(s)}${playerPanel(s,1)}${playerPanel(s,0)}${s.p[0].mirror===Math.floor(s.turn/3)&&s.turn<9?`<div class="panel"><h3>🪞 次ラウンドの先行情報（自分のみ）</h3><small>${s.market.slice((Math.floor(s.turn/3)+1)*3,(Math.floor(s.turn/3)+2)*3).map(k=>C[k].name).join(' ／ ')}</small></div>`:''}<div class="row between"><small>🔒 CPUの入札確定済み</small>${btn('検証情報','modal:audit','small')}</div>${storageErr?`<div class="error">${esc(storageErr)}</div>`:''}</main>${bidDock(s)}`;}
 function effectChanges(player,lot){
   if(player.owned.at(-1)!==lot)return [];
   const previous=new Map(M.effects({...player,owned:player.owned.slice(0,-1)}));
@@ -720,6 +759,20 @@ function comboAward({label,points,items}){
     </div>${awardSparks()}
   </section>`;
 }
+function hellAwardSummary(s,r){
+  if(s.hellVersion!==2 || r.w<0)return '';
+  const p=s.p[r.w], lines=[];
+  if(r.k===19)lines.push('探検隊の道標石で道標を1個獲得');
+  if(r.k===20 || r.k===21)lines.push(M.stageProgress(p).status);
+  const extra=r.after[r.w].stageEnd-r.before[r.w].stageEnd;
+  if(extra){
+    const prev={...p,owned:p.owned.slice(0,-1)};
+    for(const reason of M.valueReasons(prev,r.k,true).filter(x=>x.final)){
+      lines.push(reason.label+'　終了時＋'+reason.points+'点');
+    }
+  }
+  return lines.map(text=>`<small class="good">${text}</small>`).join('');
+}
 function resultScreen(s){
   const r=s.history.at(-1),c=C[r.k],won=r.w>=0;
   const changes=won?effectChanges(s.p[r.w],r.k):[];
@@ -740,6 +793,7 @@ function resultScreen(s){
         ${r.refund.some(Boolean)?`<p class="good">資金還元：${r.refund.map((v,i)=>v?name(i)+'＋'+v+'枚':'').filter(Boolean).join('／')}</p>`:''}
         <div class="gain"><small>公開得点の増減</small><b class="award-score" aria-label="${gain}">${gain}</b>
           <small>基本 ${c.base}・覚醒 <span class="award-awake-part" data-points="${r.aw?1:0}">${r.aw?1:0}</span>・固有 <span class="award-combo-part" data-points="${r.after[r.w].special-r.before[r.w].special}">${fmt(r.after[r.w].special-r.before[r.w].special)}</span>・収集 ${fmt(r.after[r.w].sets-r.before[r.w].sets)}${s.hellStage?'・HELL '+fmt(r.after[r.w].stage-r.before[r.w].stage):''}</small></div>
+        ${hellAwardSummary(s,r)}
         ${r.aw?awakeningAward(c):''}
         ${changes.filter(effect=>effect.points>0).map(comboAward).join('')}
         ${changes.filter(effect=>effect.points<0).map(effect=>`<small>${effect.label}の効果が終了　${fmt(effect.points)}点</small>`).join('')}
@@ -824,8 +878,8 @@ function reviewMatch(s,scores,showRoundLinks=false){
 }
 function endScreen(s){let scores=s.p.map(M.score),a=scores[0].total,b=scores[1].total;return `<main class="shell end stack"><section class="panel stack"><div class="hero"><div class="crest">${a>b?'🏆':a===b?'⚖':'🎖'}</div><div class="subtitle">FINAL RESULT</div><h1 class="result-title">${a>b?'あなたの勝利！':a===b?'引き分け':'CPUの勝利'}</h1><p>${s.hellStage?hellStages[s.hellStage].name+' · ':''}得点差 ${Math.abs(a-b)}点</p></div><div class="scoregrid"><div><small>あなた</small><b>${a}点</b></div><div><small>CPU</small><b>${b}点</b></div></div>${rewardNotice(s)}${scoreTable(scores)}</section>${reviewMatch(s,scores)}<div class="panel stack"><h2>秘密の目的公開</h2>${s.p.map((p,i)=>`<div class="row between"><div>${goalArt(p.goal)} <strong>${name(i)}：${G[p.goal][0]}</strong><p class="muted">${G[p.goal][1]}</p></div><b>${M.goalok(p)?'＋3点':'未達'}</b></div>`).join('')}</div>${publicScoreChart(s.history)}<div class="panel stack"><h2>全12競りの履歴</h2>${historyTable(s.history)}<p class="muted">最終残金：あなた${s.p[0].cash}枚 / CPU ${s.p[1].cash}枚</p>${btn('公平性を検証','modal:audit')}${btn('もう一度対戦','modal:new','primary')}${btn('ホームへ','home')}</div></main>`;}
 function render(){applyMat();let s=data.game;if(screen==='home'||!s)root.innerHTML=header()+home();else root.innerHTML=header()+(s.phase==='goal'?goalScreen(s):s.phase==='end'?endScreen(s):gameScreen(s));syncMusic();}
-function detail(k){let c=C[k],s=data.game,r=s?.history.find(x=>x.k===k);return `<div class="cardline cat${c.cat}"><div class="itemart">${c.icon}</div><div class="grow"><span class="tag catTag">${CAT[c.cat]}</span><h2>${c.name}・${c.base}点</h2><p>${c.effect}</p><p class="good">${K[c.kind]}覚醒：${KT[c.kind]}で＋1点</p></div></div>${r?`<div class="panel stack"><div>${name(r.w)}${r.w>=0?'が落札':''} ${r.aw?'✦ 覚醒済':''}</div><div class="row between"><span>双方の入札</span><b>${r.bids[0]} / ${r.bids[1]}枚</b></div>${r.w>=0?`<div class="row between"><span>落札額／実支払／還元</span><b>${r.bids[r.w]}／${r.paid}／${r.refund[r.w]}枚</b></div>`:''}</div>`:''}`;}
-function catalog(){let s=data.game;const items=C.filter(c=>c.id<18||hellStages[s?.hellStage]?.required.includes(c.id));return `<div class="tabs">${CAT.map((c,i)=>btn(c+' '+items.filter(item=>item.cat===i).length+'種','tab:'+i,i===tab?'selected':'')).join('')}</div>${items.filter(c=>c.cat===tab).map(c=>{let r=s?.history.find(x=>x.k===c.id),current=s&&s.phase!=='end'&&s.phase!=='goal'&&s.market[s.turn]===c.id,visible=s&&s.phase!=='goal'&&s.phase!=='end'&&s.market.slice(0,(Math.floor(s.turn/3)+1)*3).includes(c.id),mirror=s&&s.p[0].mirror===Math.floor(s.turn/3)&&s.turn<9&&s.market.slice((Math.floor(s.turn/3)+1)*3,(Math.floor(s.turn/3)+2)*3).includes(c.id);return `<div class="cardline cat${c.cat}"><div class="itemart">${c.icon}</div><div class="grow"><h3>${c.name}・${c.base}点</h3><p class="muted">${c.effect}</p><p class="good tiny">✦ ${K[c.kind]}：${KT[c.kind]} ＋1点</p>${s?`<span class="tag">${r?(r.w===-1?'流札':name(r.w)+'所有'):current?'出品中':visible?'公開済・出品予定':mirror?'鏡で先行確認':s.phase==='end'?'今回未出品':'未公開（出品未確定）'}</span>`:''}</div></div>`;}).join('')}`;}
+function detail(k){let c=C[k],s=data.game,r=s?.history.find(x=>x.k===k);return `<div class="cardline cat${c.cat}"><div class="itemart">${c.icon}</div><div class="grow"><span class="tag catTag">${CAT[c.cat]}</span><h2>${c.name}・${c.base}点</h2><p>${itemDescription(c,s)}</p><p class="good">${K[c.kind]}覚醒：${KT[c.kind]}で＋1点</p></div></div>${r?`<div class="panel stack"><div>${name(r.w)}${r.w>=0?'が落札':''} ${r.aw?'✦ 覚醒済':''}</div><div class="row between"><span>双方の入札</span><b>${r.bids[0]} / ${r.bids[1]}枚</b></div>${r.w>=0?`<div class="row between"><span>落札額／実支払／還元</span><b>${r.bids[r.w]}／${r.paid}／${r.refund[r.w]}枚</b></div>`:''}</div>`:''}`;}
+function catalog(){let s=data.game;const items=C.filter(c=>c.id<18||hellStages[s?.hellStage]?.required.includes(c.id));return `<div class="tabs">${CAT.map((c,i)=>btn(c+' '+items.filter(item=>item.cat===i).length+'種','tab:'+i,i===tab?'selected':'')).join('')}</div>${items.filter(c=>c.cat===tab).map(c=>{let r=s?.history.find(x=>x.k===c.id),current=s&&s.phase!=='end'&&s.phase!=='goal'&&s.market[s.turn]===c.id,visible=s&&s.phase!=='goal'&&s.phase!=='end'&&s.market.slice(0,(Math.floor(s.turn/3)+1)*3).includes(c.id),mirror=s&&s.p[0].mirror===Math.floor(s.turn/3)&&s.turn<9&&s.market.slice((Math.floor(s.turn/3)+1)*3,(Math.floor(s.turn/3)+2)*3).includes(c.id);return `<div class="cardline cat${c.cat}"><div class="itemart">${c.icon}</div><div class="grow"><h3>${c.name}・${c.base}点</h3><p class="muted">${itemDescription(c,s)}</p><p class="good tiny">✦ ${K[c.kind]}：${KT[c.kind]} ＋1点</p>${s?`<span class="tag">${r?(r.w===-1?'流札':name(r.w)+'所有'):current?'出品中':visible?'公開済・出品予定':mirror?'鏡で先行確認':s.phase==='end'?'今回未出品':'未公開（出品未確定）'}</span>`:''}</div></div>`;}).join('')}`;}
 function goals(){let s=data.game;return `<p class="muted">候補6種類は公開情報。相手が選んだ目的・候補は終了まで非公開。</p>${G.map((g,i)=>`<div class="cardline">${goalArt(i)}<div class="grow"><h3>${g[0]} ${s?.p[0].goal===i?'（自分）':''}</h3><p class="muted">${g[1]}</p>${s?.p[0].goal===i?`<small>${M.goalok(s.p[0])?'現在条件を満たす':'未達成'}</small>`:''}</div><b>＋3点</b></div>`).join('')}`;}
 function sets(){let s=data.game;return `<div class="panel stack"><h3>万能コレクター · 最大6点</h3><p>遺物・財宝・文書を各1枚ずつで＋3点。最大2組、同じ商品は2組で重複使用できません。</p>${s?s.p.map((p,i)=>`<div><b>${name(i)}</b> ${setrow(p)}<small>遺物${M.counts(p)[0]}／財宝${M.counts(p)[1]}／文書${M.counts(p)[2]}</small></div>`).join(''):''}</div><div class="panel stack"><h3>固有セット・条件得点</h3>${[[0,'黄金の鍵＋封印された宝箱','4'],[1,'古代の羅針盤＋古地図','2'],[2,'呪われた偶像＋他の遺物2枚','3'],[3,'深紅の宝石＋他の財宝','2'],[4,'銀の聖杯＋文書','1'],[5,'漆黒の真珠が唯一の財宝','2'],[6,'鑑定書＋宝冠または石像（重複なし）','2'],[7,'禁断の魔導書＋他の文書','2']].map(([i,t,n])=>`<div><div class="row between"><span>${t}</span><b>＋${n}</b></div>${s?`<small>自分 ${M.effects(s.p[0])[i][1]}点 ／ CPU ${M.effects(s.p[1])[i][1]}点</small>`:''}</div>`).join('')}<p class="muted">条件が崩れれば得点は消失します。商人の帳簿は終了時の残金2枚につき1点（最大2点）。</p></div>`;}
 function rules(){
@@ -833,7 +887,8 @@ function rules(){
   const specialRules=stage?`<section class="panel stack">
     <h3>HELL · ${hellStages[stage].name}</h3>
     <p>追加ルールはあなたとCPUそれぞれに適用します。特殊商品も収集や秘密の目的に数えます。</p>
-    ${stageRuleBody(stage)}
+    ${data.game.hellVersion===2?'':'<p>更新前に開始した対戦のため、旧ルールが適用されています。</p>'}
+    ${stageRuleBody(stage,data.game.hellVersion!==2)}
   </section>`:'';
   return `<div class="stack">${specialRules}<div class="panel stack"><h3>1. ゲームの目的</h3><p>あなたとCPUは競りに参加し、限られたコインで価値のある商品を集めます。全12回の競りが終わったとき、合計得点が高い方の勝ちです。</p><p>商品そのものの得点だけでなく、商品の組み合わせ、覚醒、秘密の目的、使わずに残したコインも得点になります。</p></div><div class="panel stack"><h3>2. 対戦の準備と進み方</h3><p>最初にあなたとCPUはコインを18枚ずつ受け取ります。${stage?'このステージの指定品・特殊商品を含めて、遺物・財宝・文書が各4品、合計12品出品されます。':'全18種類の商品（遺物・財宝・文書が各6種類）の中から、各分類4種類ずつ、合計12商品が抽選されます。'}</p><p>ゲームは全4ラウンド。各ラウンドの最初に、そのラウンドで出品される3商品が公開され、遺物 → 財宝 → 文書の順に1商品ずつ競ります。</p><p>第2〜4ラウンドの開始時には、双方にコインが4枚ずつ補充されます。使わなかったコインは次の競り・ラウンドに持ち越します。</p></div><div class="panel stack"><h3>3. 秘密の目的を選ぶ</h3><p>対戦開始時、6種類の目的カードからあなたとCPUに重複しないよう2枚ずつ候補が配られます。それぞれ1枚を選び、ゲーム終了時に条件を満たしていれば＋3点です。</p><p>例えば「美術商」は遺物と財宝を2枚ずつ以上集めると達成できます。目的の種類はいつでも確認できますが、CPUが受け取った候補と選んだ目的は対戦終了まで分かりません。</p></div><div class="panel stack"><h3>4. 商品に入札する</h3><p>欲しい商品に、持っているコインの範囲で入札額を決めます。CPUの入札額はあなたが確定するまで公開されません。</p><p>入札額が高い方が商品を獲得し、その人だけが入札額を支払います。落札できなかった人はコインを失いません。</p><p><b>例：</b>あなたが6枚、CPUが4枚なら、あなたが6枚を支払って落札します。CPUの所持金は減りません。</p><p>欲しくない商品は0枚を選んで見送れます。双方が見送った場合は誰も獲得せず、次の競りへ進みます。</p></div><div class="panel stack"><h3>5. ⚖ 同額落札優先権</h3><p>ゲーム開始時に、あなたかCPUのどちらかがランダムに優先権を持ちます。現在の保有者は対戦画面の「同額優先」で確認できます。</p><p>双方が同じ枚数を入札したときは、優先権を持つ人が落札します。その直後、優先権はもう一方に移ります。</p><p><b>例：</b>あなたが優先権を持ち、双方が5枚を入札した場合、あなたが5枚を支払って落札し、次の優先権はCPUに移ります。</p><p>入札額に差があるときや、双方が0枚で見送ったときは優先権は移動しません。</p></div><div class="panel stack"><h3>6. 3種類の覚醒</h3><p>商品には、あらかじめ1種類の覚醒条件が設定されています。落札時にその条件を満たすと＋1点を獲得できます。</p><p><b>掘り出し物覚醒：</b>1〜3枚で落札すると＋1点。<br><small>例：3枚で落札した場合。</small></p><p><b>競争覚醒：</b>5〜7枚で落札し、相手との入札額の差が1枚以内なら＋1点。<br><small>例：あなた6枚、CPU5枚で落札した場合。</small></p><p><b>独占覚醒：</b>3枚以上で落札し、相手より2枚以上多く入札していれば＋1点。<br><small>例：あなた5枚、CPU3枚で落札した場合。</small></p><p>職人の紋章などの割引があっても、覚醒は割引前の入札額で判定します。一度獲得した覚醒点は最後まで残ります。</p></div><div class="panel stack"><h3>7. コンボと収集ボーナス</h3><p><b>固有効果：</b>特定の商品を組み合わせると追加点が得られます。例えば黄金の鍵と封印された宝箱を両方持っていれば＋4点です。同じセットの得点は1回だけ加算されます。</p><p>漆黒の真珠のように、後から条件を満たさなくなると追加点を失う商品もあります。商品ごとの効果は図鑑で確認できます。</p><p><b>万能コレクター：</b>遺物・財宝・文書を各1枚集めるごとに＋3点。各2枚なら2組完成して＋6点です。最大2組で、同じ商品を別の組に使うことはできません。</p><p>固有効果・収集ボーナス・覚醒・秘密の目的はそれぞれ加算できます。双方の収集状況は対戦画面やセット一覧で確認できます。</p></div><div class="panel stack"><h3>8. 得点と勝敗</h3><p>全12回の競りが終わったら、次の得点を合計します。</p><ul><li>獲得商品の基本得点</li><li>覚醒：1商品につき＋1点</li><li>商品の固有効果・コンボ</li><li>万能コレクター：1組＋3点、最大＋6点</li><li>秘密の目的：達成で＋3点</li><li>残金ボーナス：コイン3枚につき＋1点、最大＋3点</li><li>商人の帳簿を持っている場合：残金2枚につき＋1点、最大＋2点（通常の残金ボーナスに加算）</li>${stage?'<li>HELL・公開　ステージの条件を満たしたときに加わる点</li><li>HELL・終了時　特殊商品の条件を満たしたときに最終集計で加わる点</li>':''}</ul><p>合計得点が高い方が勝ち。同点なら引き分けです。</p><p>対戦中の公開得点には、秘密の目的・商人の帳簿の残金効果・残金ボーナスは含まれません。最終結果で加算されます。</p></div><div class="panel stack"><h3>9. 対戦中に確認できる情報</h3><p>双方の所持金、公開得点、獲得商品、入札額・実際の支払額、商品価値、収集ボーナスの進捗を確認できます。割引やコイン還元も区別して表示します。</p><p>画面下の図鑑・目的・セット・履歴・ルールから、対戦中でも詳しい情報を確認できます。CPUの秘密の目的は表示されません。</p></div><div class="panel stack"><h3>10. 公平な対戦</h3><p>CPUはあなたが入札する前に入札額を確定します。結果公開後に検証情報から照合できます。</p></div></div>`;}
 function settings(){
@@ -1004,7 +1059,7 @@ function runReviewTrial(){
 
 const hellStages=M.hellStages;
 
-const hellRuleCopy={
+const legacyHellRuleCopy={
   easy:{
     play:[
       '注文品は「王家の宝冠」と「銀の聖杯」の2品です。先にどちらかを落札すると公開得点に＋1点。もう一方も落札するとさらに＋2点で、同じプレイヤーが両方そろえると合計＋3点です。',
@@ -1041,8 +1096,35 @@ const hellRuleCopy={
   }
 };
 
-function stageRuleBody(level){
-  const stage=hellStages[level], guide=hellRuleCopy[level];
+const hellRuleCopy={
+  easy:{
+    play:legacyHellRuleCopy.easy.play,
+    finish:'宝飾箱と注文品はどちらを先に落札しても有効です。注文品を持っていなければ宝飾箱の追加点はありません。',
+    example:'宝冠 → 宝飾箱 → 聖杯の順なら、注文品2品で公開＋3点。終了時に宝飾箱で＋4点が入り、HELLの加点は合計7点です。'
+  },
+  normal:{
+    play:legacyHellRuleCopy.normal.play,
+    finish:'道標石も遺物です。落札前に道標を持っていれば、先に探検してから1個補充します。持っていなければ、今回得た道標は次の遺物から使えます。道標石を買う前の成功も終了時に数えます。',
+    example:'道標がないときに道標石を落札すると道標を1個獲得。その後に黄金の鍵を落札すると探検成功で公開＋1点、終了時にも＋1点です。'
+  },
+  hard:{
+    play:[legacyHellRuleCopy.hard.play[0],
+      '間に挟まる見送りやCPUの落札は無視します。最初の落札が文書の場合や、文書を続けた場合は通常の解読が起きません。',
+      legacyHellRuleCopy.hard.play[2]],
+    finish:'星図も文書です。まず通常の解読を行い、次に未解読の予言を1つ自動で補います。両方未解読なら月を優先。すでに両方解読済みでも終了時の＋2点は有効です。',
+    example:'予言がどちらも未解読で、遺物 → 欠けた星図と落札すると、通常解読で月、星図で太陽を解読。公開＋2点、終了時にさらに＋2点です。'
+  },
+  expert:{
+    play:[legacyHellRuleCopy.expert.play[0],
+      '最少が同数なら通常の印は得られません。0枚でも単独で最少なら対象です。竜骨の分銅は枚数に関係なく遺物の印を得られます。',
+      legacyHellRuleCopy.expert.play[2]],
+    finish:'分銅の＋2点は落札前に印を持っていた場合だけです。秤皿と勅書は、後から印を得ても有効です。さらに「竜王の戴冠」として、祭具2種類で終了時＋1点、3種類で合計＋3点。印がなくても成立します。',
+    example:'竜骨の分銅 → 竜金の秤皿 → 竜印の勅書の順に最初の3品を落札すると、遺物と文書の印で公開＋2点、コイン2枚を獲得。終了時に勅書＋2点、竜王の戴冠＋3点が入ります。'
+  }
+};
+
+function stageRuleBody(level,legacy=false){
+  const stage=hellStages[level], guide=(legacy?legacyHellRuleCopy:hellRuleCopy)[level];
   const required=stage.required.map(id=>C[id]);
   const specialLots=required.filter(item=>item.id>=18);
   return `<div class="stack hell-rule-body">
@@ -1056,7 +1138,7 @@ function stageRuleBody(level){
       <ul class="hell-rule-lots">${specialLots.map(item=>`<li>
         ${item.icon}
         <div><b>${item.name}</b> <span class="muted">${CAT[item.cat]}・基本${item.base}点</span>
-        <p>${item.effect}</p>
+        <p>${legacy?item.legacyEffect:item.effect}</p>
         <small>${K[item.kind]}覚醒　${KT[item.kind]}で＋1点</small></div>
       </li>`).join('')}</ul>
       <p>${guide.finish}</p>
@@ -1322,7 +1404,7 @@ function showResultPresentation(s,r){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopResultPresentation();});
 window.addEventListener('pagehide',stopResultPresentation);
 
-function finishRecord(s){if(data.records.some(r=>r.id===s.id))return;let breakdown=s.p.map(M.score);data.records.push({id:s.id,date:new Date().toLocaleString('ja-JP'),difficulty:s.difficulty,hellStage:s.hellStage,scores:breakdown.map(x=>x.total),breakdown,goals:s.p.map(p=>p.goal),history:M.copy(s.history)});}
+function finishRecord(s){if(data.records.some(r=>r.id===s.id))return;let breakdown=s.p.map(M.score);data.records.push({id:s.id,date:new Date().toLocaleString('ja-JP'),difficulty:s.difficulty,hellStage:s.hellStage,hellVersion:s.hellVersion,scores:breakdown.map(x=>x.total),breakdown,goals:s.p.map(p=>p.goal),history:M.copy(s.history)});}
 function returnHome(advanceTitle=false){
   stopResultPresentation();
   close();
