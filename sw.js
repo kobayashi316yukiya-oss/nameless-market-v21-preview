@@ -1,4 +1,5 @@
-const CACHE='nameless-market-v21-trial-26',ASSETS=[
+const CACHE='nameless-market-v21-trial-27',ASSETS=[
+  './art/titles/hell-complete.webp',
   './audio/hell-battle.mp3',
   './art/rewards/easy-art.webp','./art/rewards/easy-mat.webp',
   './art/rewards/normal-art.webp','./art/rewards/normal-mat.webp',

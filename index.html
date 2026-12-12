@@ -350,24 +350,36 @@ function hellPortrait(level, pose){
 }
 const portrait=d=>`<img class="merchant" data-difficulty="${d}" src="./art/${d}-stand.png" alt="${merchants[d]}">`;
 const btn=(label,action,cls='')=>`<button class="${cls}" data-action="${action}">${label}</button>`;function nav(){return `<nav class="nav" aria-label="参照メニュー">${[['📚','図鑑','catalog'],['◎','目的','goals'],['◫','セット','sets'],['↶','履歴','history'],['▤','ルール','rules']].map(([i,n,a])=>btn(`<span>${i}</span>${n}`,'modal:'+a)).join('')}</nav>`;}function header(){return `<header class="header"><strong class="brand">⚖ バトルマーケット</strong><div class="row">${btn('ホーム','home')}${btn('設定','modal:settings')}</div></header>`;}
-const titleScenes={market:'宝箱を囲む市場',auction:'火花散る競り合い',mishap:'競り市の大騒動',complete:'勝者への祝福・COMPLETEおめでとう！'};
+const titleScenes={
+  market:'宝箱を囲む市場',
+  auction:'火花散る競り合い',
+  mishap:'競り市の大騒動',
+  complete:'勝者への祝福・COMPLETEおめでとう！',
+  'hell-complete':'HELLモード全COMPLETEおめでとう！'
+};
 function hasCleared(level){
   return data.records.some(record=>!record.hellStage && record.difficulty===level && record.scores[0]>record.scores[1]);
 }
 const hellUnlocked=()=>Object.keys(merchants).every(hasCleared);
 const titleKey=key+'-home-title';
-let titleState={scene:'market',celebrated:false};
+let titleState={scene:'market',celebrated:false,hellCelebrated:false};
 function selectHomeTitle(advance=false){
   try{
     const saved=JSON.parse(localStorage.getItem(titleKey));
     if(saved && Object.hasOwn(titleScenes,saved.scene)) titleState=saved;
   }catch{}
   const unlocked=hellUnlocked();
-  const choices=Object.keys(titleScenes).filter(scene=>unlocked || scene!=='complete');
+  const hellCleared=Object.keys(hellStages).every(firstHellWin);
+  const choices=Object.keys(titleScenes).filter(scene=>{
+    if(scene==='complete')return unlocked;
+    if(scene==='hell-complete')return hellCleared;
+    return true;
+  });
   const index=Math.max(0,choices.indexOf(titleState.scene));
-  const scene=unlocked && titleState.celebrated!==true
-    ? 'complete' : choices[(index+Number(advance))%choices.length];
-  titleState={scene,celebrated:unlocked};
+  let scene=choices[(index+Number(advance))%choices.length];
+  if(hellCleared && titleState.hellCelebrated!==true)scene='hell-complete';
+  else if(unlocked && titleState.celebrated!==true)scene='complete';
+  titleState={scene,celebrated:unlocked,hellCelebrated:hellCleared};
   try{localStorage.setItem(titleKey,JSON.stringify(titleState));}catch{}
 }
 function homeTitle(){
