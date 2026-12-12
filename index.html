@@ -88,7 +88,8 @@ body[data-theme=d] .value-reasons .bad{color:#f2a4a0}
 .hell-rule-details[open] summary{margin-bottom:10px}
 .hell-rule-body section,.hell-rule-example{border-top:1px solid var(--line);padding-top:10px}
 .hell-rule-body h4{margin:0;font-size:1rem}
-.hell-rule-lots{display:grid;gap:8px;margin:0;padding-inline-start:1.3em}
+.hell-rule-lots{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.hell-rule-lots li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start}
 .hell-rule-example{padding-bottom:2px}
 
 /* HELL rewards */
@@ -155,8 +156,9 @@ body[data-mat]::before{content:"";position:fixed;inset:0;z-index:-1;background:v
 
 </style></head><body data-theme="a"><div id="app"></div><div id="modal" hidden></div><noscript>JavaScriptを有効にしてください。</noscript><script src="./bgm.js"></script><script>/* Ver.2.1: independent rules and AI. No external calls. */
 (function(root){
+const itemIcon=id=>`<img class="market-icon" src="./art/item-${id}.png" alt="">`;
 const C=[
-['黄金の鍵',1,2,'封印された宝箱とセットで＋4点','🗝'],['古代の羅針盤',1,0,'古地図とセットで＋2点','🧭'],['未来を映す鏡',1,0,'次ラウンドの3商品を先行確認（最終ラウンドでは無効）','🪞'],['職人の紋章',1,1,'次に落札した商品の支払いを2枚減額（最低1枚）','⚒'],['呪われた偶像',1,2,'他の遺物2枚以上で＋3点','🗿'],['古代の石像',3,1,'鑑定書のセット対象','🏛'],['封印された宝箱',2,1,'黄金の鍵とセットで＋4点','📦'],['王家の宝冠',4,1,'鑑定書のセット対象','👑'],['深紅の宝石',2,2,'他の財宝があれば＋2点','💎'],['金の延べ棒',2,2,'落札直後に資金2枚獲得','🪙'],['銀の聖杯',2,0,'文書を1枚以上所持で＋1点','🏆'],['漆黒の真珠',1,0,'唯一の財宝なら＋2点（後から条件を失うと減点）','⚫'],['古地図',2,0,'古代の羅針盤とセットで＋2点','🗺'],['鑑定書',1,2,'王家の宝冠または古代の石像を所持で＋2点（重複なし）','📜'],['商人の契約書',1,0,'次の競りで1枚以上入札して落札できなかった場合、コイン1枚獲得','📃'],['禁断の魔導書',2,1,'他の文書があれば＋2点','📕'],['商人の帳簿',1,1,'終了時の残金2枚につき＋1点（最大2点）','📒'],['有力者の紹介状',1,2,'次ラウンド開始時に資金2枚獲得（最終ラウンドでは無効）','✉️']].map((a,i)=>({id:i,name:a[0],base:a[1],kind:a[2],effect:a[3],icon:`<img class="market-icon" src="./art/item-${i}.png" alt="">`,cat:Math.floor(i/6)}));
+['黄金の鍵',1,2,'封印された宝箱とセットで＋4点','🗝'],['古代の羅針盤',1,0,'古地図とセットで＋2点','🧭'],['未来を映す鏡',1,0,'次ラウンドの3商品を先行確認（最終ラウンドでは無効）','🪞'],['職人の紋章',1,1,'次に落札した商品の支払いを2枚減額（最低1枚）','⚒'],['呪われた偶像',1,2,'他の遺物2枚以上で＋3点','🗿'],['古代の石像',3,1,'鑑定書のセット対象','🏛'],['封印された宝箱',2,1,'黄金の鍵とセットで＋4点','📦'],['王家の宝冠',4,1,'鑑定書のセット対象','👑'],['深紅の宝石',2,2,'他の財宝があれば＋2点','💎'],['金の延べ棒',2,2,'落札直後に資金2枚獲得','🪙'],['銀の聖杯',2,0,'文書を1枚以上所持で＋1点','🏆'],['漆黒の真珠',1,0,'唯一の財宝なら＋2点（後から条件を失うと減点）','⚫'],['古地図',2,0,'古代の羅針盤とセットで＋2点','🗺'],['鑑定書',1,2,'王家の宝冠または古代の石像を所持で＋2点（重複なし）','📜'],['商人の契約書',1,0,'次の競りで1枚以上入札して落札できなかった場合、コイン1枚獲得','📃'],['禁断の魔導書',2,1,'他の文書があれば＋2点','📕'],['商人の帳簿',1,1,'終了時の残金2枚につき＋1点（最大2点）','📒'],['有力者の紹介状',1,2,'次ラウンド開始時に資金2枚獲得（最終ラウンドでは無効）','✉️']].map((a,i)=>({id:i,name:a[0],base:a[1],kind:a[2],effect:a[3],icon:itemIcon(i),cat:Math.floor(i/6)}));
 const G=[['考古学者','遺物3枚以上'],['大富豪','財宝3枚以上'],['歴史研究家','文書3枚以上'],['冒険家','遺物・文書各2枚以上'],['美術商','遺物・財宝各2枚以上'],['節約家','商品4枚以上・最終残金6枚以上']];
 const K=['掘り出し物','競争','独占'], KT=['1〜3枚で落札','5〜7枚で落札・差1枚以内','3枚以上で落札・差2枚以上'], CAT=['遺物','財宝','文書'];
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)), copy=x=>JSON.parse(JSON.stringify(x));
@@ -181,15 +183,16 @@ const hellStages={
   expert:{name:'竜の大天秤',category:'遺物・財宝・文書',required:[21,22,23],
     rule:'落札前に自分が単独で最も少なく持つ分類を買うと、その分類の印を獲得。各印は初回＋1点。同じ分類の印と祭具がそろえば終了時に1組＋1点、最大2点。'}
 };
-function stageItem(name,cat,kind,icon,effect){
-  C.push({id:C.length,name,cat,kind,icon,effect,base:1});
+function stageItem(name,cat,kind,effect){
+  const id=C.length;
+  C.push({id,name,cat,kind,icon:itemIcon(id),effect,base:1});
 }
-stageItem('王家の宝飾箱',1,0,'🎁','注文品を1品以上持っていれば終了時＋1点。');
-stageItem('探検隊の道標石',0,2,'🪨','探検に1回以上成功していれば終了時＋1点。');
-stageItem('欠けた星図',2,0,'🌌','予言を1種類以上解読していれば終了時＋1点。');
-stageItem('竜骨の分銅',0,2,'🦴','遺物の印とそろえば終了時＋1点。祭具の加点は計2点まで。');
-stageItem('竜金の秤皿',1,1,'⚖️','財宝の印とそろえば終了時＋1点。祭具の加点は計2点まで。');
-stageItem('竜印の勅書',2,0,'📜','文書の印とそろえば終了時＋1点。祭具の加点は計2点まで。');
+stageItem('王家の宝飾箱',1,0,'注文品を1品以上持っていれば終了時＋1点。');
+stageItem('探検隊の道標石',0,2,'探検に1回以上成功していれば終了時＋1点。');
+stageItem('欠けた星図',2,0,'予言を1種類以上解読していれば終了時＋1点。');
+stageItem('竜骨の分銅',0,2,'遺物の印とそろえば終了時＋1点。祭具の加点は計2点まで。');
+stageItem('竜金の秤皿',1,1,'財宝の印とそろえば終了時＋1点。祭具の加点は計2点まで。');
+stageItem('竜印の勅書',2,0,'文書の印とそろえば終了時＋1点。祭具の加点は計2点まで。');
 function stageProgress(p){
   const owned=p.owned;
   let points=0,final=0,status='';
@@ -921,9 +924,10 @@ function stageRuleBody(level){
     <section class="stack">
       <h4>特殊商品と終了時の加点</h4>
       <ul class="hell-rule-lots">${specialLots.map(item=>`<li>
-        <b>${item.name}</b> <span class="muted">${CAT[item.cat]}・基本${item.base}点</span>
+        ${item.icon}
+        <div><b>${item.name}</b> <span class="muted">${CAT[item.cat]}・基本${item.base}点</span>
         <p>${item.effect}</p>
-        <small>${K[item.kind]}覚醒　${KT[item.kind]}で＋1点</small>
+        <small>${K[item.kind]}覚醒　${KT[item.kind]}で＋1点</small></div>
       </li>`).join('')}</ul>
       <p>${guide.finish}</p>
     </section>
