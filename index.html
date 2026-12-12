@@ -32,6 +32,63 @@ body[data-theme=d] .score-trend{--you:#79ccad;--cpu:#c49bea}
 .modal.hell .difficulty{background:#302330;color:var(--ink)}
 .mode-switch{margin-inline:10px auto}
 
+/* Awakening and newly earned item effects */
+.award-panel{--award-ink:#61431c;--award-gold:#986118;--award-line:#d2ac68;--award-glow:#ffe0a5;
+  --award-back:linear-gradient(115deg,#fff1c9,#fff7eb 72%);--combo-back:linear-gradient(115deg,#f7ecd5,#f6eefb 72%);
+  position:relative;isolation:isolate;min-width:0;border:1px solid var(--award-line);
+  border-radius:10px;padding:8px 10px;color:var(--award-ink)}
+body[data-theme=d] .award-panel{--award-ink:#ffdf9c;--award-gold:#ffdba0;--award-line:#96734a;
+  --award-back:linear-gradient(115deg,#483421,#322c35 68%);--combo-back:linear-gradient(115deg,#342d3b,#3d2f44 80%)}
+.award-awakening{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;background:var(--award-back)}
+.award-panel h3{font-size:.96rem;line-height:1.35;margin:0}
+.award-panel p{font-size:.76rem;line-height:1.4}
+.award-panel strong{color:inherit;white-space:nowrap;font-size:1.12rem;font-variant-numeric:tabular-nums}
+.award-star{color:var(--award-gold);font:1.7rem/1 Georgia,serif;text-align:center;width:1.25em}
+.award-combo{background:var(--combo-back)}
+.award-combo-head{display:flex;align-items:baseline;justify-content:space-between;gap:7px}
+.award-combo-head small{display:block;color:inherit}
+.award-combo-items{position:relative;isolation:isolate;display:flex;gap:12px;justify-content:center;align-items:start;
+  text-align:center;margin-top:6px}
+.award-item{position:relative;z-index:1;display:grid;justify-items:center;min-width:0;max-width:120px;flex:1;
+  line-height:1.25;gap:4px}
+.award-item img{width:clamp(44px,12vw,60px);height:auto;aspect-ratio:1}
+.award-item small{font-size:.72rem;color:inherit}
+.award-combo-items .award-item + .award-item{margin-inline-start:clamp(10px,5vw,22px)}
+.award-link{position:absolute;top:clamp(22px,6vw,30px);left:19%;right:19%;height:2px;transform-origin:left center;
+  background:linear-gradient(90deg,#ab86b4,var(--award-gold) 48%,#ac87bd);
+  box-shadow:0 0 7px #dfad63}
+.award-link::after{content:'✦';display:grid;place-items:center;position:absolute;left:50%;top:50%;translate:-50% -50%;
+  height:19px;width:19px;border-radius:6px;color:var(--award-ink);background:#f9e7c6;border:1px solid #edb955;font-size:.84rem}
+body[data-theme=d] .award-link::after{background:#594153}
+.award-particles{position:absolute;z-index:2;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.award-particles i{opacity:0;position:absolute;top:50%;left:var(--spark-x,50%);color:var(--award-gold);
+  font:normal .86rem/1 Georgia,serif;text-shadow:0 0 7px var(--award-glow)}
+.award-awakening .award-particles{--spark-x:7%}
+@property --award-sweep{syntax:"<angle>";inherits:false;initial-value:0deg}
+.award-hero .itemart{position:relative}
+.award-hero .award-trail{position:absolute;inset:-5px;border-radius:13px;pointer-events:none;padding:2px;opacity:0;
+  background:conic-gradient(from var(--award-sweep),#fff3c7,#efb85e 34deg,#dfad6260 77deg,transparent 115deg);
+  mask:linear-gradient(#fff,#fff) content-box,linear-gradient(#fff,#fff);mask-composite:exclude}
+.result-playing{--combo-connect:80ms;--combo-hit:290ms}
+.result-playing[data-awakening="true"]{--combo-connect:580ms;--combo-hit:790ms}
+.result-playing .award-trail{animation:award-travel 320ms ease-out both}
+.result-playing .award-awakening{animation:award-appear 230ms 130ms cubic-bezier(.14,.8,.26,1) both}
+.result-playing .award-awakening .award-star{animation:award-pulse 320ms 160ms ease-out both}
+.result-playing .award-awakening .award-particles i{animation:award-spark 390ms 160ms ease-out both}
+.result-playing .award-combo{animation:award-appear 240ms var(--combo-connect) cubic-bezier(.14,.8,.26,1) both}
+.result-playing .award-combo .award-link{animation:award-connect 260ms var(--combo-connect) ease-out both}
+.result-playing .award-combo strong{animation:award-pulse 340ms var(--combo-hit) ease-out both}
+.result-playing .award-combo .award-particles i{animation:award-spark 420ms var(--combo-hit) ease-out both}
+@keyframes award-travel{0%{opacity:0;--award-sweep:-90deg}30%{opacity:1}75%{opacity:.9}100%{opacity:0;--award-sweep:270deg}}
+@keyframes award-appear{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes award-connect{0%{opacity:0;transform:scaleX(.04)}100%{opacity:1;transform:scaleX(1)}}
+@keyframes award-pulse{0%{opacity:.35;transform:scale(.82)}46%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes award-spark{0%{opacity:0;transform:translate(-50%,-50%) scale(.78)}33%{opacity:.9}
+  100%{opacity:0;transform:translate(var(--spark-dx),var(--spark-dy)) scale(.72)}}
+@media(prefers-reduced-motion:reduce){
+  .result-playing .award-panel,.result-playing .award-panel *,.result-playing .award-trail{animation:none!important}
+}
+
 /* Archived match review */
 .review-rounds{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .review-rounds button{min-height:40px}
@@ -622,7 +679,80 @@ function bidStatus(s){
 }
 function bidDock(s){return `<footer class="dock"><div class="dockinner">${bidStatus(s)}<div id="preview" class="tiny muted">${preview(s,selected)}</div><div class="bidline">${btn('−','dec') }<label class="bidamount">入札 <input id="bid" type="number" inputmode="numeric" min="0" max="${s.p[0].cash}" value="${selected}" aria-label="入札額"> 枚</label>${btn('＋','inc')}${btn('入札確定','confirm','primary')}</div><div class="quick" aria-label="入札額候補">${[...new Set([0,1,3,5,7,s.p[0].cash].filter(x=>x<=s.p[0].cash))].map(n=>btn(n,'bid:'+n,n===selected?'selected':'')).join('')}</div>${nav()}</div></footer>`;}
 function gameScreen(s){let k=s.market[s.turn],c=C[k];if(s.phase==='result')return resultScreen(s);return `<main class="shell stack bid-screen"><div class="row between"><small>ROUND ${Math.floor(s.turn/3)+1} / 4</small><small>競り ${s.turn+1} / 12</small></div><div class="progress">${Array.from({length:12},(_,i)=>`<span class="${i<s.turn?'done':i===s.turn?'now':''}"></span>`).join('')}</div>${s.hellStage?`<small>HELL · ${hellStages[s.hellStage].name}</small>`:''}<section class="panel auction cat${c.cat}"><div class="itemhero"><div class="itemart">${c.icon}</div><div class="grow"><span class="tag catTag">${CAT[c.cat]} · ${c.base}点</span><h2>${c.name}</h2><p class="muted">${c.effect}</p><p class="awakening"><b>✦ ${K[c.kind]}覚醒</b> ${KT[c.kind]} <strong>＋1点</strong></p></div></div>${auctionValues(s,k)}<p class="footnote">公開得点の増減（覚醒・終了時加点を除く）。相手の獲得を防ぐ効果も含めた得点差：${fmt(M.marginal(s.p[0],k).public+M.marginal(s.p[1],k).public)}点分。</p></section>${offers(s)}${playerPanel(s,1)}${playerPanel(s,0)}${s.p[0].mirror===Math.floor(s.turn/3)&&s.turn<9?`<div class="panel"><h3>🪞 次ラウンドの先行情報（自分のみ）</h3><small>${s.market.slice((Math.floor(s.turn/3)+1)*3,(Math.floor(s.turn/3)+2)*3).map(k=>C[k].name).join(' ／ ')}</small></div>`:''}<div class="row between"><small>🔒 CPUの入札確定済み</small>${btn('検証情報','modal:audit','small')}</div>${storageErr?`<div class="error">${esc(storageErr)}</div>`:''}</main>${bidDock(s)}`;}
-function resultScreen(s){let r=s.history.at(-1),k=r.k,c=C[k],effects=r.w>=0?M.effects(s.p[r.w]).filter(x=>x[1]>0):[],delta=r.w>=0?r.delta[r.w]:0,goal=r.w===0&&r.after[0].goal>r.before[0].goal,anim=data.settings.effects?'celebrate':'';return `<main class="shell stack"><small>ROUND ${Math.floor(s.turn/3)+1} · 第${s.turn+1}競り</small><div class="panel stack"><div class="itemhero cat${c.cat}"><div class="itemart">${c.icon}</div><div><small>落札結果</small><h2>${c.name}</h2><div class="winlabel">${r.w===-1?'流札':name(r.w)+'が落札！'}</div></div></div><div class="scoregrid">${[0,1].map(i=>`<div><small>${name(i)}</small><b>${r.bids[i]}枚</b><small>${r.w===i?'落札':r.bids[i]===0?'見送り':'敗北'}</small></div>`).join('')}</div>${r.w>=0?`<div class="row between"><span>実際の支払額</span><b>${r.paid}枚${r.discount?`（割引−${r.discount}）`:''}</b></div>${r.refund.some(Boolean)?`<p class="good">資金還元：${r.refund.map((v,i)=>v?name(i)+'＋'+v+'枚':'').filter(Boolean).join('／')}</p>`:''}<div class="gain ${anim}"><small>公開得点の増減</small><b>${fmt(delta)}点</b><small>基本 ${c.base}・覚醒 ${r.aw?1:0}・固有 ${fmt(r.after[r.w].special-r.before[r.w].special)}・収集 ${fmt(r.after[r.w].sets-r.before[r.w].sets)}${s.hellStage?'・HELL '+fmt(r.after[r.w].stage-r.before[r.w].stage):''}</small></div>${r.aw?`<div class="gain ${anim}">✦ ${K[c.kind]}覚醒 <b>＋1点</b></div>`:''}${r.after[r.w].sets>r.before[r.w].sets?`<div class="gain ${anim}">◫ COLLECTION COMPLETE<b>＋3点</b>万能コレクター ${r.after[r.w].sets/3}/2組</div>`:''}${r.after[r.w].special>r.before[r.w].special?`<div class="gain ${anim}">✨ COMBO / SPECIAL <b>${fmt(r.after[r.w].special-r.before[r.w].special)}点</b><small>${effects.map(x=>x[0]+'＋'+x[1]).join('／')}</small></div>`:''}${goal?`<div class="gain ${anim}">◎ 秘密の目的の条件達成<b>＋3点</b><small>終了時に確定</small></div>`:''}`:''}<div class="row between"><small>同額優先権 ${r.priorityBefore!==r.priorityAfter?'移動 →':'維持：'} ${name(r.priorityAfter)}</small><small class="good">🔒 SHA-256照合済</small></div></div>${playerPanel(s,1)}${playerPanel(s,0)}${s.turn%3===2&&s.turn<11?'<div class="panel"><strong>ラウンド終了</strong><p>次ラウンド開始時、双方に4枚補充（紹介状があればさらに2枚）。</p></div>':''}${btn(s.turn===11?'最終得点・勝敗を確認':'次の競りへ','next','primary')}</main><footer class="dock"><div class="dockinner">${btn(s.turn===11?'最終結果へ':'次の競りへ','next','primary')}${nav()}</div></footer>`;}
+function effectChanges(player,lot){
+  if(player.owned.at(-1)!==lot)return [];
+  const previous=new Map(M.effects({...player,owned:player.owned.slice(0,-1)}));
+  const owned=player.owned;
+  const inCategory=(cat,except,count)=>owned.filter(id=>id!==except&&C[id].cat===cat).slice(0,count);
+  const participants={
+    '封印された財宝':[0,6],
+    '冒険者の道標':[1,12],
+    '呪われた偶像':[4,...inCategory(0,4,2)],
+    '深紅の宝石':[8,...inCategory(1,8,1)],
+    '銀の聖杯':[10,...inCategory(2,10,1)],
+    '漆黒の真珠':[11],
+    '鑑定書':[13,owned.find(id=>id===5||id===7)],
+    '禁断の魔導書':[15,...inCategory(2,15,1)]
+  };
+  return M.effects(player).flatMap(([label,total])=>{
+    const points=total-(previous.get(label)||0);
+    return points?[{label,points,items:participants[label]}]:[];
+  });
+}
+function awardSparks(){
+  const paths=[[-15,-18],[1,-29],[23,-21],[32,-7],[20,16],[2,22],[-20,14],[-31,2],[-27,-14]];
+  return `<span class="award-particles" aria-hidden="true">${paths.map(([x,y],i)=>
+    `<i style="--spark-dx:${x}px;--spark-dy:${y}px">${i%3===0?'✦':'·'}</i>`).join('')}</span>`;
+}
+function awakeningAward(card){
+  return `<section class="award-panel award-awakening">
+    <span class="award-star" aria-hidden="true">✦</span>
+    <div><h3>${K[card.kind]}覚醒</h3><p>${KT[card.kind]}</p></div>
+    <strong>＋1点</strong>${awardSparks()}
+  </section>`;
+}
+function comboAward({label,points,items}){
+  const multi=items.length>1;
+  return `<section class="award-panel award-combo">
+    <div class="award-combo-head"><div><small>${multi?'固有コンボ':'固有效果'}</small><h3>${label}</h3></div><strong>＋${points}点</strong></div>
+    <div class="award-combo-items">${multi?'<span class="award-link" aria-hidden="true"></span>':''}
+      ${items.map(id=>`<span class="award-item">${C[id].icon}<small>${C[id].name}</small></span>`).join('')}
+    </div>${awardSparks()}
+  </section>`;
+}
+function resultScreen(s){
+  const r=s.history.at(-1),c=C[r.k],won=r.w>=0;
+  const changes=won?effectChanges(s.p[r.w],r.k):[];
+  const goal=r.w===0&&r.after[0].goal>r.before[0].goal;
+  const nextLabel=s.turn===11?'最終得点・勝敗を確認':'次の競りへ';
+  const headline=r.w===-1?'流札':name(r.w)+'が落札！';
+  const gain=won?fmt(r.delta[r.w])+'点':'';
+  return `<main class="shell stack round-result" data-awakening="${r.aw}">
+    <small>ROUND ${Math.floor(s.turn/3)+1} · 第${s.turn+1}競り</small>
+    <div class="panel stack">
+      <div class="itemhero cat${c.cat} award-hero">
+        <div class="itemart">${c.icon}${r.aw?'<span class="award-trail" aria-hidden="true"></span>':''}</div>
+        <div><small>落札結果</small><h2>${c.name}</h2><div class="winlabel">${headline}</div></div>
+      </div>
+      <div class="scoregrid">${[0,1].map(i=>`<div><small>${name(i)}</small><b>${r.bids[i]}枚</b><small>${r.w===i?'落札':r.bids[i]===0?'見送り':'敗北'}</small></div>`).join('')}</div>
+      ${won?`
+        <div class="row between"><span>実際の支払額</span><b>${r.paid}枚${r.discount?`（割引−${r.discount}）`:''}</b></div>
+        ${r.refund.some(Boolean)?`<p class="good">資金還元：${r.refund.map((v,i)=>v?name(i)+'＋'+v+'枚':'').filter(Boolean).join('／')}</p>`:''}
+        <div class="gain"><small>公開得点の増減</small><b class="award-score" aria-label="${gain}">${gain}</b>
+          <small>基本 ${c.base}・覚醒 <span class="award-awake-part" data-points="${r.aw?1:0}">${r.aw?1:0}</span>・固有 <span class="award-combo-part" data-points="${r.after[r.w].special-r.before[r.w].special}">${fmt(r.after[r.w].special-r.before[r.w].special)}</span>・収集 ${fmt(r.after[r.w].sets-r.before[r.w].sets)}${s.hellStage?'・HELL '+fmt(r.after[r.w].stage-r.before[r.w].stage):''}</small></div>
+        ${r.aw?awakeningAward(c):''}
+        ${changes.filter(effect=>effect.points>0).map(comboAward).join('')}
+        ${changes.filter(effect=>effect.points<0).map(effect=>`<small>${effect.label}の効果が終了　${fmt(effect.points)}点</small>`).join('')}
+        ${r.after[r.w].sets>r.before[r.w].sets?`<div class="gain">◫ COLLECTION COMPLETE<b>＋3点</b>万能コレクター ${r.after[r.w].sets/3}/2組</div>`:''}
+        ${goal?'<div class="gain">◎ 秘密の目的の条件達成<b>＋3点</b><small>終了時に確定</small></div>':''}
+      `:''}
+      <div class="row between"><small>同額優先権 ${r.priorityBefore!==r.priorityAfter?'移動 →':'維持：'} ${name(r.priorityAfter)}</small><small class="good">🔒 SHA-256照合済</small></div>
+    </div>
+    ${playerPanel(s,1)}${playerPanel(s,0)}
+    ${s.turn%3===2&&s.turn<11?'<div class="panel"><strong>ラウンド終了</strong><p>次ラウンド開始時、双方に4枚補充（紹介状があればさらに2枚）。</p></div>':''}
+    ${btn(nextLabel,'next','primary')}
+  </main><footer class="dock"><div class="dockinner">${btn(s.turn===11?'最終結果へ':'次の競りへ','next','primary')}${nav()}</div></footer>`;
+}
 function scoreTable(scores){return `<table><thead><tr><th>得点項目</th><th>あなた</th><th>CPU</th></tr></thead><tbody>${[['base','基本得点'],['awake','覚醒'],['special','固有効果'],['sets','収集'],['goal','秘密の目的'],['ledger','帳簿'],['cash','残金'],...(scores[0].stage===undefined?[]:[['stage','HELL・公開'],['stageEnd','HELL・終了時']]),['total','合計']].map(([k,n])=>`<tr><td>${n}</td><td class="num">${scores[0][k]}</td><td class="num">${scores[1][k]}</td></tr>`).join('')}</tbody></table>`;}
 function historyTable(h){return h.length?`<div class="tablewrap"><table><thead><tr><th>商品</th><th>自分</th><th>CPU</th><th>落札者</th><th>実支払</th></tr></thead><tbody>${h.map(r=>`<tr><td>${C[r.k].name}${r.aw?' ✦':''}</td><td class="${r.w===0?'good':''}">${r.bids[0]}</td><td class="${r.w===1?'good':''}">${r.bids[1]}</td><td>${r.w===0?'自分':r.w===1?'CPU':'流札'}</td><td>${r.w===-1?'—':r.paid}${r.w>=0&&r.refund[r.w]?`（還${r.refund[r.w]}）`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">まだ競りがありません。</p>';}
 function publicScoreChart(history){
@@ -1045,15 +1175,156 @@ const switchMode=choosing&&hellUnlocked()?btn(hell?'通常モード':'HELLモー
 let content=body??({new:difficultyList,hell:difficultyList,catalog,goals,sets,history:()=>historyTable(data.game?.history||[]),rules,hellRules,settings,rewards:rewardGallery,audit,records}[n]||(()=>''))();if(modal.hidden)lastFocus=document.activeElement;modal.innerHTML=`<div class="modalback" data-action="backdrop"><section class="modal stack${hell||n==='hellRules'?' hell':''}${n==='art'?' art-view':''}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle">${heading||titles[n]||'確認'}</h2>${switchMode}${n==='archiveReview'?btn('履歴に戻る','reviewBack','small'):''}${btn('閉じる','close','small')}</div>${content}</section></div>`;modal.hidden=false;document.body.style.overflow='hidden';modal.querySelector('button')?.focus();}
 function close(){modal.hidden=true;modal.innerHTML='';modalName='';archiveReview=null;document.body.style.overflow='';lastFocus?.focus?.();}
 function updateBid(v){let s=data.game;if(s?.phase!=='bid')return;selected=Math.max(0,Math.min(s.p[0].cash,Math.floor(Number(v)||0)));let input=$('bid');if(input)input.value=selected;let prev=$('preview');if(prev)prev.innerHTML=preview(s,selected);document.querySelectorAll('.quick button').forEach(x=>x.classList.toggle('selected',Number(x.dataset.action.split(':')[1])===selected));}
-let audio;function syncMusic(){
+let audio;
+let awardSoundBuffer=null,awardSoundLoad=null,resultSoundVersion=0;
+let awardTimers=[];
+const resultVoices=new Set();
+// The three approved takes are packed into one PCM file in this order.
+const awardTakes={ awakening:[0,1.15], combo:[1.15,1.43], both:[2.58,1.93] };
+
+function syncMusic(){
   const game=data.game;
   let track='home';
   if(screen==='game'&&game&&game.phase!=='end')track=game.hellStage?'hell':'battle';
   window.MarketMusic?.set(track,data.settings.bgm,data.settings.bgmVolume/100);
 }
-function unlockMusic(){if(!data.settings.bgm)return;try{audio ||= new (window.AudioContext||window.webkitAudioContext)();window.MarketMusic?.unlock(audio);}catch(e){}}document.addEventListener('pointerdown',unlockMusic,{passive:true});document.addEventListener('touchend',unlockMusic,{passive:true});document.addEventListener('keydown',unlockMusic);document.addEventListener('click',unlockMusic);function sound(r){if(!data.settings.sound)return;try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume();let now=audio.currentTime,notes=r.w===0?(r.aw||r.delta[0]>=4?[523.25,659.25,783.99]:[523.25,659.25]):[392,329.63];notes.forEach((f,i)=>{let o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,now+i*.09);g.gain.exponentialRampToValueAtTime(.08,now+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0001,now+i*.09+.23);o.connect(g);g.connect(audio.destination);o.start(now+i*.09);o.stop(now+i*.09+.24);});}catch(e){}}
+
+function loadAwardSound(){
+  if(!awardSoundLoad && audio){
+    const context=audio;
+    awardSoundLoad=fetch('./audio/auction-awards.wav')
+      .then(response=>{
+        if(!response.ok)throw Error('Award sound could not be loaded');
+        return response.arrayBuffer();
+      })
+      .then(bytes=>context.decodeAudioData(bytes))
+      .then(buffer=>{awardSoundBuffer=buffer;return buffer;})
+      .catch(()=>{awardSoundLoad=null;return null;});
+  }
+  return awardSoundLoad;
+}
+
+function unlockMusic(){
+  if(!data.settings.bgm&&!data.settings.sound)return;
+  try{
+    audio ||= new (window.AudioContext||window.webkitAudioContext)();
+    if(data.settings.bgm)window.MarketMusic?.unlock(audio);
+    else if(audio.state!=='running')audio.resume().catch(()=>{});
+    if(data.settings.sound)loadAwardSound();
+  }catch(error){}
+}
+document.addEventListener('pointerdown',unlockMusic,{passive:true});
+document.addEventListener('touchend',unlockMusic,{passive:true});
+document.addEventListener('keydown',unlockMusic);
+document.addEventListener('click',unlockMusic);
+
+function keepResultVoice(source,gain){
+  resultVoices.add(source);
+  source.onended=()=>{
+    resultVoices.delete(source);
+    source.disconnect();
+    gain.disconnect();
+  };
+}
+function stopResultSound(){
+  resultSoundVersion++;
+  for(const source of resultVoices){
+    try{source.stop();}catch(error){}
+  }
+  resultVoices.clear();
+}
+
+function playResultNotes(r){
+  const now=audio.currentTime;
+  const notes=r.w===0?(r.aw||r.delta[0]>=4?[523.25,659.25,783.99]:[523.25,659.25]):[392,329.63];
+  notes.forEach((frequency,i)=>{
+    const tone=audio.createOscillator(),level=audio.createGain(),time=now+i*.09;
+    tone.type='sine';
+    tone.frequency.value=frequency;
+    level.gain.setValueAtTime(.0001,time);
+    level.gain.exponentialRampToValueAtTime(.08,time+.02);
+    level.gain.exponentialRampToValueAtTime(.0001,time+.23);
+    tone.connect(level);
+    level.connect(audio.destination);
+    keepResultVoice(tone,level);
+    tone.start(time);
+    tone.stop(time+.24);
+  });
+}
+
+async function playResultSound(r,hasCombo){
+  stopResultSound();
+  if(!data.settings.sound||document.hidden)return;
+  unlockMusic();
+  if(!audio)return;
+  const version=resultSoundVersion;
+  const take=r.aw?(hasCombo?'both':'awakening'):(hasCombo?'combo':null);
+  try{
+    if(audio.state!=='running')await audio.resume();
+    if(version!==resultSoundVersion||document.hidden)return;
+    if(!take){playResultNotes(r);return;}
+    const started=performance.now();
+    const buffer=awardSoundBuffer||await loadAwardSound();
+    if(version!==resultSoundVersion||document.hidden)return;
+    if(!buffer){playResultNotes(r);return;}
+    const [offset,duration]=awardTakes[take];
+    const elapsed=Math.min(.08,(performance.now()-started)/1000);
+    const source=audio.createBufferSource(),gain=audio.createGain();
+    source.buffer=buffer;
+    gain.gain.value=.76;
+    source.connect(gain);
+    gain.connect(audio.destination);
+    keepResultVoice(source,gain);
+    source.start(audio.currentTime,offset+elapsed,duration-elapsed);
+  }catch(error){}
+}
+
+function finishAwardAnimation(){
+  for(const timer of awardTimers)clearTimeout(timer);
+  awardTimers=[];
+  const result=root.querySelector('.result-playing');
+  if(!result)return;
+  result.classList.remove('result-playing');
+  const total=result.querySelector('.award-score');
+  if(total)total.textContent=total.getAttribute('aria-label');
+  const awake=result.querySelector('.award-awake-part'),combo=result.querySelector('.award-combo-part');
+  if(awake)awake.textContent=awake.dataset.points;
+  if(combo)combo.textContent=fmt(Number(combo.dataset.points));
+}
+function stopResultPresentation(){
+  finishAwardAnimation();
+  stopResultSound();
+}
+function showResultPresentation(s,r){
+  const earned=r.w<0?[]:effectChanges(s.p[r.w],r.k).filter(effect=>effect.points>0);
+  const hasCombo=earned.length>0;
+  if(r.w>=0&&(r.aw||hasCombo)&&data.settings.effects&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const result=root.querySelector('.round-result'),score=result.querySelector('.award-score');
+    const earnedPoints=earned.reduce((sum,effect)=>sum+effect.points,0);
+    const finalScore=r.delta[r.w];
+    const awake=result.querySelector('.award-awake-part'),combo=result.querySelector('.award-combo-part');
+    score.textContent=fmt(finalScore-Number(r.aw)-earnedPoints)+'点';
+    if(r.aw)awake.textContent='0';
+    if(hasCombo)combo.textContent=fmt(Number(combo.dataset.points)-earnedPoints);
+    result.classList.add('result-playing');
+    if(r.aw)awardTimers.push(setTimeout(()=>{
+      score.textContent=fmt(finalScore-earnedPoints)+'点';
+      awake.textContent=awake.dataset.points;
+    },160));
+    if(hasCombo)awardTimers.push(setTimeout(()=>{
+      score.textContent=fmt(finalScore)+'点';
+      combo.textContent=fmt(Number(combo.dataset.points));
+    },r.aw?790:290));
+    awardTimers.push(setTimeout(finishAwardAnimation,1300));
+  }
+  playResultSound(r,hasCombo);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopResultPresentation();});
+window.addEventListener('pagehide',stopResultPresentation);
+
 function finishRecord(s){if(data.records.some(r=>r.id===s.id))return;let breakdown=s.p.map(M.score);data.records.push({id:s.id,date:new Date().toLocaleString('ja-JP'),difficulty:s.difficulty,hellStage:s.hellStage,scores:breakdown.map(x=>x.total),breakdown,goals:s.p.map(p=>p.goal),history:M.copy(s.history)});}
 function returnHome(advanceTitle=false){
+  stopResultPresentation();
   close();
   screen='home';
   selectHomeTitle(advanceTitle);
@@ -1071,8 +1342,11 @@ function action(a){let [cmd,arg]=a.split(':'),s=data.game;if(cmd==='modal'){show
   if(cmd==='reviewBack'){backToRecords();return;}
   if(cmd==='reviewRound'){selectReviewRound(Number(arg));return;}
   if(cmd==='reviewTrial'){runReviewTrial();return;}
-  if(cmd==='close'){close();return;}if(cmd==='title'){selectHomeTitle(true);render();root.querySelector('[data-action=title]').focus({preventScroll:true});return;}if(cmd==='home'){returnHome(true);return;}if(cmd==='resume'){screen='game';selected=0;render();return;}if(cmd==='start'||cmd==='hellStart'){if(cmd==='hellStart'&&(!hellUnlocked()||!Object.hasOwn(hellStages,arg)))return;if(s&&s.phase!=='end'&&!confirm('進行中の対戦を終了して新しい対戦を始めますか？'))return;data.game=cmd==='hellStart'?M.createHell(arg):M.create(arg);M.commitMarket(data.game);save();screen='game';selected=0;close();render();window.scrollTo(0,0);return;}if(cmd==='goal'){M.selectGoal(s,Number(arg));M.prepare(s);save();selected=0;render();window.scrollTo(0,0);return;}if(cmd==='detail'){showModal('detail',detail(Number(arg)));return;}if(cmd==='tab'){tab=Number(arg);showModal('catalog');return;}if(cmd==='theme'){data.settings.theme=arg;document.body.dataset.theme=arg;save();render();showModal('settings');return;}if(cmd==='bid'){updateBid(Number(arg));return;}if(cmd==='inc'||cmd==='dec'){updateBid(selected+(cmd==='inc'?1:-1));return;}if(cmd==='confirm'){showModal('confirm',`<p>この入札は確定後に取り消せません。</p><h2>${selected===0?'見送る':selected+'枚で入札する'}</h2><p class="muted">CPUの入札は確定済みです。</p>${btn('確定して結果を見る','submit','primary')}${btn('戻る','close')}`);return;}if(cmd==='submit'){if(s.phase!=='bid')return;let r=M.submit(s,selected);save();close();sound(r);render();window.scrollTo(0,0);return;}if(cmd==='next'){if(s.phase!=='result')return;M.advance(s);if(s.phase==='end')finishRecord(s);else M.prepare(s);selected=0;save();render();window.scrollTo(0,0);return;}if(cmd==='export'){let url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='nameless-market-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);return;}if(cmd==='import'){$('importfile').click();return;}}
-document.addEventListener('click',e=>{let el=e.target.closest('[data-action]');if(!el)return;let a=el.dataset.action;if(a==='backdrop'){if(e.target===el)close();return;}try{action(a);}catch(err){alert(err.message);}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close();if(e.key==='Tab'&&!modal.hidden){let f=[...modal.querySelectorAll('button,input:not([hidden]),summary,[tabindex="0"]')].filter(x=>!x.disabled);if(f.length&&e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus();}else if(f.length&&!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus();}}});document.addEventListener('change',async e=>{if(e.target.id==='bid')updateBid(e.target.value);if(['sound','effects','bgm'].includes(e.target.id)){data.settings[e.target.id]=e.target.checked;save();if(e.target.id==='bgm'){syncMusic();if(data.settings.bgm)unlockMusic();}}if(e.target.id==='bgmVolume'){data.settings.bgmVolume=Number(e.target.value);save();syncMusic();}if(e.target.id==='importfile'&&e.target.files.length){try{let d=JSON.parse(await e.target.files[0].text());if(!validData(d))throw Error('形式または整合性が不正なバックアップです');if(!confirm('現在の保存データを置き換えますか？'))return;data=d;normalizeSettings();save();document.body.dataset.theme=d.settings.theme;returnHome();}catch(e){alert(e.message);}}});document.addEventListener('input',e=>{if(e.target.id==='bgmVolume'){data.settings.bgmVolume=Number(e.target.value);$('bgmLevel').textContent=data.settings.bgmVolume+'%';syncMusic();}if(e.target.id==='bid'&&e.target.value!=='')updateBid(e.target.value);});load();selectHomeTitle();render();
+  if(cmd==='close'){close();return;}if(cmd==='title'){selectHomeTitle(true);render();root.querySelector('[data-action=title]').focus({preventScroll:true});return;}if(cmd==='home'){returnHome(true);return;}if(cmd==='resume'){screen='game';selected=0;render();return;}if(cmd==='start'||cmd==='hellStart'){if(cmd==='hellStart'&&(!hellUnlocked()||!Object.hasOwn(hellStages,arg)))return;if(s&&s.phase!=='end'&&!confirm('進行中の対戦を終了して新しい対戦を始めますか？'))return;data.game=cmd==='hellStart'?M.createHell(arg):M.create(arg);M.commitMarket(data.game);save();screen='game';selected=0;close();render();window.scrollTo(0,0);return;}if(cmd==='goal'){M.selectGoal(s,Number(arg));M.prepare(s);save();selected=0;render();window.scrollTo(0,0);return;}if(cmd==='detail'){showModal('detail',detail(Number(arg)));return;}if(cmd==='tab'){tab=Number(arg);showModal('catalog');return;}if(cmd==='theme'){stopResultPresentation();data.settings.theme=arg;document.body.dataset.theme=arg;save();render();showModal('settings');return;}if(cmd==='bid'){updateBid(Number(arg));return;}if(cmd==='inc'||cmd==='dec'){updateBid(selected+(cmd==='inc'?1:-1));return;}if(cmd==='confirm'){showModal('confirm',`<p>この入札は確定後に取り消せません。</p><h2>${selected===0?'見送る':selected+'枚で入札する'}</h2><p class="muted">CPUの入札は確定済みです。</p>${btn('確定して結果を見る','submit','primary')}${btn('戻る','close')}`);return;}if(cmd==='submit'){if(s.phase!=='bid')return;const r=M.submit(s,selected);save();close();render();showResultPresentation(s,r);window.scrollTo(0,0);return;}if(cmd==='next'){if(s.phase!=='result')return;stopResultPresentation();M.advance(s);if(s.phase==='end')finishRecord(s);else M.prepare(s);selected=0;save();render();window.scrollTo(0,0);return;}if(cmd==='export'){let url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='nameless-market-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);return;}if(cmd==='import'){$('importfile').click();return;}}
+document.addEventListener('click',e=>{let el=e.target.closest('[data-action]');if(!el)return;let a=el.dataset.action;if(a==='backdrop'){if(e.target===el)close();return;}try{action(a);}catch(err){alert(err.message);}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close();if(e.key==='Tab'&&!modal.hidden){let f=[...modal.querySelectorAll('button,input:not([hidden]),summary,[tabindex="0"]')].filter(x=>!x.disabled);if(f.length&&e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus();}else if(f.length&&!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus();}}});document.addEventListener('change',async e=>{if(e.target.id==='bid')updateBid(e.target.value);if(['sound','effects','bgm'].includes(e.target.id)){data.settings[e.target.id]=e.target.checked;save();if(e.target.id==='bgm'){syncMusic();if(data.settings.bgm)unlockMusic();}
+  if(e.target.id==='sound'){if(data.settings.sound)unlockMusic();else stopResultSound();}
+  if(e.target.id==='effects'&&!data.settings.effects)finishAwardAnimation();
+}if(e.target.id==='bgmVolume'){data.settings.bgmVolume=Number(e.target.value);save();syncMusic();}if(e.target.id==='importfile'&&e.target.files.length){try{let d=JSON.parse(await e.target.files[0].text());if(!validData(d))throw Error('形式または整合性が不正なバックアップです');if(!confirm('現在の保存データを置き換えますか？'))return;data=d;normalizeSettings();save();document.body.dataset.theme=d.settings.theme;returnHome();}catch(e){alert(e.message);}}});document.addEventListener('input',e=>{if(e.target.id==='bgmVolume'){data.settings.bgmVolume=Number(e.target.value);$('bgmLevel').textContent=data.settings.bgmVolume+'%';syncMusic();}if(e.target.id==='bid'&&e.target.value!=='')updateBid(e.target.value);});load();selectHomeTitle();render();
 if(location.protocol!=='file:'&&'serviceWorker'in navigator){
   navigator.serviceWorker.register('./sw.js').then(registration=>{
     if(navigator.onLine)return registration.update();
